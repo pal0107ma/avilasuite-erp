@@ -1,0 +1,27 @@
+services:
+  launcher-web:
+    build:
+      context: ./apps/launcher
+      dockerfile: Dockerfile.dev
+    env_file:
+      - path: ./apps/launcher/.env
+        required: false
+    environment:
+      VITE_MANAGERS_API_URL: ${VITE_MANAGERS_API_URL:-http://localhost:9080/v1/managers}
+      VITE_KEYCLOAK_AUTHORITY: ${VITE_KEYCLOAK_AUTHORITY:-http://isolated.localhost:8081/realms/managers}
+      VITE_KEYCLOAK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-web-app-client}
+      VITE_KEYCLOAK_ADMIN_API_URL: ${VITE_KEYCLOAK_ADMIN_API_URL:-http://isolated.localhost:8081/admin/realms/managers}
+      VITE_LAUNCHER_BASE_URL: ${VITE_LAUNCHER_BASE_URL:-http://localhost:3001}
+      CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-false}
+    ports:
+      - "${LAUNCHER_PORT:-3001}:3001"
+    volumes:
+      - ./apps/launcher:/app
+      - /app/node_modules
+    networks:
+      - avilasuite
+    restart: unless-stopped
+
+networks:
+  avilasuite:
+    external: true
