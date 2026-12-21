@@ -1,0 +1,19 @@
+deployment:
+  role: data_plane
+  role_data_plane:
+    config_provider: yaml
+
+apisix:
+  node_listen: 9080
+  enable_ipv6: false
+
+nginx_config:
+  http_configuration_snippet: |
+    lua_shared_dict condo_site_cache 10m;
+    lua_shared_dict condo_site_locks 2m;
+
+plugins:
+  - cors
+  - openid-connect
+  - proxy-rewrite
+  - condo-site-resolver
