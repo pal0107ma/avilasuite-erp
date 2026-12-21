@@ -1,0 +1,227 @@
+{
+ "actions": [],
+ "autoname": "EXP-.YYYY.-.#####",
+ "creation": "2026-12-20 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "classification_section",
+  "period_key",
+  "expense_date",
+  "expense_type",
+  "target_unit",
+  "column_break_class",
+  "category",
+  "supplier",
+  "supplier_name",
+  "invoice_number",
+  "amounts_section",
+  "original_currency",
+  "original_amount",
+  "exchange_rate",
+  "column_break_amounts",
+  "amount_usd",
+  "fund",
+  "treasury_account",
+  "payment_movement",
+  "details_section",
+  "description",
+  "receipt_s3_key",
+  "purchase_invoice",
+  "settled_in",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "classification_section",
+   "fieldtype": "Section Break",
+   "label": "Clasificación del Gasto"
+  },
+  {
+   "fieldname": "period_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Periodo (YYYY-MM)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "expense_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha del Gasto",
+   "reqd": 1
+  },
+  {
+   "default": "Común",
+   "fieldname": "expense_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tipo de Gasto",
+   "options": "Común\nExclusivo\nExtraordinario",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.expense_type=='Exclusivo'",
+   "fieldname": "target_unit",
+   "fieldtype": "Link",
+   "label": "Unidad Exclusiva",
+   "options": "Condominium Unit"
+  },
+  {
+   "fieldname": "column_break_class",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Mantenimiento",
+   "fieldname": "category",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Categoría",
+   "reqd": 1
+  },
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "label": "Proveedor ERPNext (Opcional)",
+   "options": "Supplier"
+  },
+  {
+   "fieldname": "supplier_name",
+   "fieldtype": "Data",
+   "label": "Nombre del Proveedor",
+   "reqd": 1
+  },
+  {
+   "fieldname": "invoice_number",
+   "fieldtype": "Data",
+   "label": "N° Factura / Referencia"
+  },
+  {
+   "fieldname": "amounts_section",
+   "fieldtype": "Section Break",
+   "label": "Montos y Moneda (Base USD / Dual VES)"
+  },
+  {
+   "default": "USD",
+   "fieldname": "original_currency",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Moneda Original",
+   "options": "USD\nVES",
+   "reqd": 1
+  },
+  {
+   "fieldname": "original_amount",
+   "fieldtype": "Currency",
+   "label": "Monto Original",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Tasa USD/VES Aplicada",
+   "precision": "6"
+  },
+  {
+   "fieldname": "column_break_amounts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "amount_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Monto Equivalente (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fund",
+   "fieldtype": "Link",
+   "label": "Fondo Asociado (Opcional)",
+   "options": "Condominium Fund"
+  },
+  {
+   "fieldname": "treasury_account",
+   "fieldtype": "Link",
+   "label": "Cuenta de Origen (Tesorería)",
+   "options": "Treasury Account"
+  },
+  {
+   "fieldname": "payment_movement",
+   "fieldtype": "Link",
+   "label": "Movimiento de Pago (Tesorería)",
+   "no_copy": 1,
+   "options": "Treasury Movement",
+   "read_only": 1
+  },
+  {
+   "fieldname": "details_section",
+   "fieldtype": "Section Break",
+   "label": "Detalle y Trazabilidad"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Descripción",
+   "reqd": 1
+  },
+  {
+   "fieldname": "receipt_s3_key",
+   "fieldtype": "Data",
+   "label": "Clave S3 Comprobante (MinIO)"
+  },
+  {
+   "fieldname": "purchase_invoice",
+   "fieldtype": "Link",
+   "label": "Purchase Invoice ERPNext (Opcional)",
+   "options": "Purchase Invoice"
+  },
+  {
+   "fieldname": "settled_in",
+   "fieldtype": "Link",
+   "label": "Liquidado en Cierre Mensual",
+   "no_copy": 1,
+   "options": "Monthly Settlement",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Condominium Expense",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-20 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Condominium Expense",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "expense_date",
+ "sort_order": "DESC",
+ "states": []
+}

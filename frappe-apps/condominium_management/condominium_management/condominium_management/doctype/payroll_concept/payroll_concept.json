@@ -1,0 +1,128 @@
+{
+ "actions": [],
+ "autoname": "field:concept_code",
+ "creation": "2026-12-20 12:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "concept_section",
+  "concept_code",
+  "concept_name",
+  "concept_type",
+  "calc_mode",
+  "column_break_concept",
+  "default_currency",
+  "default_rate_or_amount",
+  "affects_integral_salary",
+  "is_statutory",
+  "is_active",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "concept_section",
+   "fieldtype": "Section Break",
+   "label": "Concepto de Nómina"
+  },
+  {
+   "fieldname": "concept_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Código",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "concept_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nombre del Concepto",
+   "reqd": 1
+  },
+  {
+   "default": "Asignación",
+   "fieldname": "concept_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tipo",
+   "options": "Asignación\nDeducción\nAporte Patronal",
+   "reqd": 1
+  },
+  {
+   "default": "Monto Fijo",
+   "fieldname": "calc_mode",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Modo de Cálculo",
+   "options": "Porcentaje del Salario Base\nMonto Fijo\nDías de Salario",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_concept",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "USD",
+   "fieldname": "default_currency",
+   "fieldtype": "Select",
+   "label": "Moneda por Defecto",
+   "options": "USD\nVES",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "default_rate_or_amount",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Porcentaje / Monto / Días por Defecto",
+   "precision": "4"
+  },
+  {
+   "default": "0",
+   "fieldname": "affects_integral_salary",
+   "fieldtype": "Check",
+   "label": "Incide en Salario Integral (LOTTT)"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_statutory",
+   "fieldtype": "Check",
+   "label": "Concepto Legal (IVSS/FAOV/RPE/LOTTT)"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Activo"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Observaciones"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 12:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Payroll Concept",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "concept_code",
+ "sort_order": "ASC",
+ "states": []
+}

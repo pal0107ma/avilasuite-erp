@@ -1,0 +1,65 @@
+{
+ "actions": [],
+ "creation": "2026-12-20 12:30:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "concept",
+  "currency",
+  "rate_or_amount",
+  "prorate_by_frequency",
+  "is_active"
+ ],
+ "fields": [
+  {
+   "fieldname": "concept",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Concepto",
+   "options": "Payroll Concept",
+   "reqd": 1
+  },
+  {
+   "default": "USD",
+   "fieldname": "currency",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Moneda",
+   "options": "USD\nVES"
+  },
+  {
+   "default": "0",
+   "fieldname": "rate_or_amount",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Tasa / Monto / Días (Override)",
+   "precision": "4"
+  },
+  {
+   "default": "1",
+   "fieldname": "prorate_by_frequency",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Prorratear en Quincena"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Activo"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-20 12:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Condominium Worker Concept",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "states": []
+}

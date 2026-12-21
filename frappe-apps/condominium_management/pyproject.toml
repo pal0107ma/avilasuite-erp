@@ -1,0 +1,19 @@
+[project]
+name = "condominium_management"
+authors = [
+    { name = "ÁvilaSuite", email = "dev@avilasuite.com" }
+]
+description = "Gestión operativa y financiera de condominios en Venezuela sobre Frappe/ERPNext (ÁvilaSuite)"
+requires-python = ">=3.10"
+readme = "README.md"
+dynamic = ["version"]
+dependencies = [
+    "boto3>=1.35.0"
+]
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.flit.module]
+name = "condominium_management"

@@ -1,0 +1,128 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-20 12:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "history_section",
+  "worker",
+  "effective_date",
+  "salary_currency",
+  "column_break_history",
+  "previous_salary_monthly",
+  "new_salary_monthly",
+  "exchange_rate_usd_ves",
+  "new_salary_usd",
+  "details_section",
+  "reason",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "history_section",
+   "fieldtype": "Section Break",
+   "label": "Registro de Historial Salarial"
+  },
+  {
+   "fieldname": "worker",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Trabajador",
+   "options": "Condominium Worker",
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha de Vigencia",
+   "reqd": 1
+  },
+  {
+   "default": "USD",
+   "fieldname": "salary_currency",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Moneda",
+   "options": "USD\nVES",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_history",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "previous_salary_monthly",
+   "fieldtype": "Currency",
+   "label": "Salario Mensual Anterior",
+   "precision": "2"
+  },
+  {
+   "default": "0",
+   "fieldname": "new_salary_monthly",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Nuevo Salario Mensual",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "exchange_rate_usd_ves",
+   "fieldtype": "Float",
+   "label": "Tasa USD/VES de Referencia",
+   "precision": "4"
+  },
+  {
+   "default": "0",
+   "fieldname": "new_salary_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Equivalente Mensual USD",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "details_section",
+   "fieldtype": "Section Break",
+   "label": "Motivo"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Motivo del Cambio"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Observaciones"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 12:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Worker Salary History",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "effective_date",
+ "sort_order": "DESC",
+ "states": []
+}

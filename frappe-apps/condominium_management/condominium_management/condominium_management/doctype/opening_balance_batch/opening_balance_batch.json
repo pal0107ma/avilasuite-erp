@@ -1,0 +1,159 @@
+{
+ "actions": [],
+ "autoname": "field:batch_key",
+ "creation": "2026-12-20 11:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "batch_section",
+  "batch_key",
+  "cutoff_date",
+  "exchange_rate_usd_ves",
+  "auto_calculate_aliquots",
+  "column_break_batch",
+  "source_note",
+  "totals_section",
+  "total_units_receivable_usd",
+  "total_units_credit_usd",
+  "column_break_totals",
+  "total_treasury_usd",
+  "total_treasury_ves",
+  "payload_section",
+  "payload_json",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "batch_section",
+   "fieldtype": "Section Break",
+   "label": "Lote de Saldos Iniciales (RF-10)"
+  },
+  {
+   "fieldname": "batch_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Clave Única del Lote",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "cutoff_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha de Corte",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_rate_usd_ves",
+   "fieldtype": "Float",
+   "label": "Tasa USD/VES de Corte",
+   "precision": "6",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "auto_calculate_aliquots",
+   "fieldtype": "Check",
+   "label": "Calcular Alícuotas por m²"
+  },
+  {
+   "fieldname": "column_break_batch",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "source_note",
+   "fieldtype": "Small Text",
+   "label": "Fuente / Acta de Conciliación"
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totales Conciliados"
+  },
+  {
+   "default": "0",
+   "fieldname": "total_units_receivable_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Cartera Inicial por Cobrar (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_units_credit_usd",
+   "fieldtype": "Currency",
+   "label": "Saldos a Favor Iniciales (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_totals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "total_treasury_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Tesorería Inicial (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_treasury_ves",
+   "fieldtype": "Currency",
+   "label": "Tesorería Inicial (VES)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payload_section",
+   "fieldtype": "Section Break",
+   "label": "Payload Validado (JSON)"
+  },
+  {
+   "fieldname": "payload_json",
+   "fieldtype": "Long Text",
+   "label": "JSON de Apertura",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Opening Balance Batch",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-20 11:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Opening Balance Batch",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "cutoff_date",
+ "sort_order": "DESC",
+ "states": []
+}

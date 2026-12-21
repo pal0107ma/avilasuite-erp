@@ -1,0 +1,122 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-20 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "fund_name",
+  "fund_type",
+  "status",
+  "is_default_reserve",
+  "column_break_fund",
+  "erpnext_account",
+  "balances_section",
+  "accounting_balance_usd",
+  "available_cash_usd",
+  "available_cash_ves",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "fund_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nombre del Fondo",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "Reserva",
+   "fieldname": "fund_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Tipo de Fondo",
+   "options": "Reserva\nPrestaciones\nEspecial",
+   "reqd": 1
+  },
+  {
+   "default": "Activo",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Estado",
+   "options": "Activo\nInactivo",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_default_reserve",
+   "fieldtype": "Check",
+   "label": "Fondo de Reserva por Defecto"
+  },
+  {
+   "fieldname": "column_break_fund",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "erpnext_account",
+   "fieldtype": "Link",
+   "label": "Cuenta Contable ERPNext (Opcional)",
+   "options": "Account"
+  },
+  {
+   "fieldname": "balances_section",
+   "fieldtype": "Section Break",
+   "label": "Saldos (Obligación Contable vs Efectivo Disponible)"
+  },
+  {
+   "default": "0",
+   "fieldname": "accounting_balance_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Saldo / Provisión Contable (USD)",
+   "precision": "2"
+  },
+  {
+   "default": "0",
+   "fieldname": "available_cash_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Efectivo Disponible (USD)",
+   "precision": "2"
+  },
+  {
+   "default": "0",
+   "fieldname": "available_cash_ves",
+   "fieldtype": "Currency",
+   "label": "Efectivo Disponible (VES)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Descripción"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Condominium Fund",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "show_title_field_in_link": 1,
+ "sort_field": "fund_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "fund_name"
+}

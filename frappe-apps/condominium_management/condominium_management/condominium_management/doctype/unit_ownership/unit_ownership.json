@@ -1,0 +1,177 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-20 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "link_section",
+  "unit",
+  "condominium_owner",
+  "owner_name_snapshot",
+  "owner_cedula_snapshot",
+  "column_break_terms",
+  "status",
+  "ownership_percent",
+  "is_primary",
+  "start_date",
+  "end_date",
+  "cutoff_section",
+  "debt_responsibility",
+  "cutoff_balance_usd",
+  "cutoff_balance_ves",
+  "cutoff_credit_usd",
+  "document_s3_key",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "link_section",
+   "fieldtype": "Section Break",
+   "label": "Vínculo Unidad — Propietario"
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Unidad",
+   "options": "Condominium Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "condominium_owner",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Propietario",
+   "options": "Condominium Owner",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "condominium_owner.full_name",
+   "fieldname": "owner_name_snapshot",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nombre Propietario",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "condominium_owner.cedula",
+   "fieldname": "owner_cedula_snapshot",
+   "fieldtype": "Data",
+   "label": "Cédula / RIF",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_terms",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Activo",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Estado",
+   "options": "Activo\nHistórico",
+   "reqd": 1
+  },
+  {
+   "default": "100",
+   "fieldname": "ownership_percent",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Participación (%)",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_primary",
+   "fieldtype": "Check",
+   "label": "Titular Principal"
+  },
+  {
+   "default": "Today",
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha Inicio",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "Fecha Fin"
+  },
+  {
+   "fieldname": "cutoff_section",
+   "fieldtype": "Section Break",
+   "label": "Trazabilidad LPH al Cierre / Traspaso"
+  },
+  {
+   "default": "Unidad (Ley de Propiedad Horizontal)",
+   "fieldname": "debt_responsibility",
+   "fieldtype": "Data",
+   "label": "Titularidad de Deuda",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "cutoff_balance_usd",
+   "fieldtype": "Currency",
+   "label": "Saldo al Corte (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "cutoff_balance_ves",
+   "fieldtype": "Currency",
+   "label": "Saldo al Corte (VES)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "cutoff_credit_usd",
+   "fieldtype": "Currency",
+   "label": "Saldo a Favor al Corte (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "document_s3_key",
+   "fieldtype": "Data",
+   "label": "Clave S3 Documento (MinIO)"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Observaciones"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Unit Ownership",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "show_title_field_in_link": 1,
+ "sort_field": "start_date",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "owner_name_snapshot"
+}

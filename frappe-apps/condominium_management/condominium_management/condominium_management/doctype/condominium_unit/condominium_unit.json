@@ -1,0 +1,145 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-20 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "unit_section",
+  "unit_code",
+  "tower_block",
+  "floor",
+  "column_break_unit",
+  "area_m2",
+  "status",
+  "last_transfer_date",
+  "balance_section",
+  "current_balance_usd",
+  "current_balance_ves",
+  "credit_balance_usd"
+ ],
+ "fields": [
+  {
+   "fieldname": "unit_section",
+   "fieldtype": "Section Break",
+   "label": "Datos de la Unidad"
+  },
+  {
+   "fieldname": "unit_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Código de Unidad",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "tower_block",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Torre / Bloque"
+  },
+  {
+   "fieldname": "floor",
+   "fieldtype": "Data",
+   "label": "Piso"
+  },
+  {
+   "fieldname": "column_break_unit",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "area_m2",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Superficie (m²)",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "default": "Activa",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Estado",
+   "options": "Activa\nInactiva",
+   "reqd": 1
+  },
+  {
+   "fieldname": "last_transfer_date",
+   "fieldtype": "Date",
+   "label": "Última Fecha de Traspaso",
+   "read_only": 1
+  },
+  {
+   "fieldname": "balance_section",
+   "fieldtype": "Section Break",
+   "label": "Saldo Acumulado de la Unidad (LPH)"
+  },
+  {
+   "default": "0",
+   "fieldname": "current_balance_usd",
+   "fieldtype": "Currency",
+   "label": "Saldo Pendiente (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "current_balance_ves",
+   "fieldtype": "Currency",
+   "label": "Saldo Referencial (VES)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "credit_balance_usd",
+   "fieldtype": "Currency",
+   "label": "Saldo a Favor (USD)",
+   "precision": "2",
+   "read_only": 1
+  }
+ ],
+ "links": [
+  {
+   "link_doctype": "Unit Ownership",
+   "link_fieldname": "unit"
+  },
+  {
+   "link_doctype": "Ownership History",
+   "link_fieldname": "unit"
+  },
+  {
+   "link_doctype": "Condominium Notice",
+   "link_fieldname": "unit"
+  },
+  {
+   "link_doctype": "Condominium Payment",
+   "link_fieldname": "unit"
+  }
+ ],
+ "modified": "2026-12-20 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Condominium Unit",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "show_title_field_in_link": 1,
+ "sort_field": "unit_code",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "unit_code"
+}

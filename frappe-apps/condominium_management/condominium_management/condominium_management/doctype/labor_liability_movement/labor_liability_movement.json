@@ -1,0 +1,301 @@
+{
+ "actions": [],
+ "autoname": "LLM-.YYYY.-.#####",
+ "creation": "2026-12-20 12:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "header_section",
+  "worker",
+  "movement_date",
+  "movement_type",
+  "exchange_rate_usd_ves",
+  "column_break_header",
+  "days_applied",
+  "annual_interest_rate",
+  "daily_integral_salary_usd",
+  "amount_usd",
+  "settlement_section",
+  "retroactive_prestaciones_usd",
+  "selected_regime",
+  "applicable_prestaciones_usd",
+  "fractional_vacation_usd",
+  "fractional_profit_sharing_usd",
+  "column_break_settlement",
+  "fund",
+  "available_fund_cash_usd",
+  "funding_shortfall_usd",
+  "allow_underfunded_settlement",
+  "disbursement_section",
+  "treasury_account",
+  "treasury_movement",
+  "reference_number",
+  "opening_deltas_section",
+  "guarantee_delta_usd",
+  "interest_delta_usd",
+  "advances_delta_usd",
+  "vacation_delta_usd",
+  "profit_sharing_delta_usd",
+  "snapshot_json",
+  "notes",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "header_section",
+   "fieldtype": "Section Break",
+   "label": "Movimiento de Pasivo Laboral (LOTTT)"
+  },
+  {
+   "fieldname": "worker",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Trabajador",
+   "options": "Condominium Worker",
+   "reqd": 1
+  },
+  {
+   "fieldname": "movement_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha",
+   "reqd": 1
+  },
+  {
+   "fieldname": "movement_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tipo de Movimiento",
+   "options": "Provisión Trimestral\nDías Adicionales\nIntereses Prestaciones\nAnticipo\nPago Intereses\nPago Vacaciones\nPago Utilidades\nLiquidación Final\nAjuste Saldo Inicial",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "exchange_rate_usd_ves",
+   "fieldtype": "Float",
+   "label": "Tasa USD/VES",
+   "precision": "4"
+  },
+  {
+   "fieldname": "column_break_header",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "days_applied",
+   "fieldtype": "Int",
+   "label": "Días Aplicados"
+  },
+  {
+   "default": "0",
+   "fieldname": "annual_interest_rate",
+   "fieldtype": "Float",
+   "label": "Tasa Anual Interés BCV (%)",
+   "precision": "4"
+  },
+  {
+   "default": "0",
+   "fieldname": "daily_integral_salary_usd",
+   "fieldtype": "Float",
+   "label": "Salario Integral Diario (USD)",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "amount_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Monto Neto (USD)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "settlement_section",
+   "fieldtype": "Section Break",
+   "label": "Comparativa Liquidación y Verificación de Fondos"
+  },
+  {
+   "default": "0",
+   "fieldname": "retroactive_prestaciones_usd",
+   "fieldtype": "Currency",
+   "label": "Retroactividad Art. 142c (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "selected_regime",
+   "fieldtype": "Data",
+   "label": "Régimen Aplicado (Garantía / Retroactividad)",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "applicable_prestaciones_usd",
+   "fieldtype": "Currency",
+   "label": "Prestaciones Aplicables (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "fractional_vacation_usd",
+   "fieldtype": "Currency",
+   "label": "Vacaciones / Bono Fraccionado (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "fractional_profit_sharing_usd",
+   "fieldtype": "Currency",
+   "label": "Utilidades Fraccionadas (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_settlement",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fund",
+   "fieldtype": "Link",
+   "label": "Fondo de Prestaciones",
+   "options": "Condominium Fund"
+  },
+  {
+   "default": "0",
+   "fieldname": "available_fund_cash_usd",
+   "fieldtype": "Currency",
+   "label": "Efectivo Disponible en Fondo (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "funding_shortfall_usd",
+   "fieldtype": "Currency",
+   "label": "Brecha de Fondeo (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "allow_underfunded_settlement",
+   "fieldtype": "Check",
+   "label": "Permitir Liquidación con Brecha de Fondo"
+  },
+  {
+   "fieldname": "disbursement_section",
+   "fieldtype": "Section Break",
+   "label": "Desembolso en Tesorería (Opcional)"
+  },
+  {
+   "fieldname": "treasury_account",
+   "fieldtype": "Link",
+   "label": "Cuenta de Tesorería",
+   "options": "Treasury Account"
+  },
+  {
+   "fieldname": "treasury_movement",
+   "fieldtype": "Link",
+   "label": "Movimiento de Tesorería",
+   "options": "Treasury Movement",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_number",
+   "fieldtype": "Data",
+   "label": "Referencia Bancaria"
+  },
+  {
+   "fieldname": "opening_deltas_section",
+   "fieldtype": "Section Break",
+   "label": "Saldos Iniciales (Solo Ajuste Saldo Inicial)"
+  },
+  {
+   "default": "0",
+   "fieldname": "guarantee_delta_usd",
+   "fieldtype": "Currency",
+   "label": "Garantía Inicial (USD)",
+   "precision": "2"
+  },
+  {
+   "default": "0",
+   "fieldname": "interest_delta_usd",
+   "fieldtype": "Currency",
+   "label": "Intereses Iniciales (USD)",
+   "precision": "2"
+  },
+  {
+   "default": "0",
+   "fieldname": "advances_delta_usd",
+   "fieldtype": "Currency",
+   "label": "Anticipos Iniciales (USD)",
+   "precision": "2"
+  },
+  {
+   "default": "0",
+   "fieldname": "vacation_delta_usd",
+   "fieldtype": "Currency",
+   "label": "Vacaciones Iniciales (USD)",
+   "precision": "2"
+  },
+  {
+   "default": "0",
+   "fieldname": "profit_sharing_delta_usd",
+   "fieldtype": "Currency",
+   "label": "Utilidades Iniciales (USD)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "snapshot_json",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Snapshot Previo (JSON)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Observaciones"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Labor Liability Movement",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-20 12:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Labor Liability Movement",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "movement_date",
+ "sort_order": "DESC",
+ "states": []
+}

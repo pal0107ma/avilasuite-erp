@@ -1,0 +1,252 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-20 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "header_section",
+  "is_opening_balance",
+  "settlement",
+  "opening_batch",
+  "period_key",
+  "unit",
+  "unit_code_snapshot",
+  "owner_snapshot",
+  "column_break_header",
+  "issue_date",
+  "due_date",
+  "status",
+  "breakdown_section",
+  "aliquot_percent",
+  "common_share_usd",
+  "reserve_share_usd",
+  "exclusive_charges_usd",
+  "rounding_adjustment_usd",
+  "column_break_totals",
+  "exchange_rate_usd_ves",
+  "total_usd",
+  "total_ves",
+  "outstanding_usd",
+  "storage_section",
+  "pdf_s3_key",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "header_section",
+   "fieldtype": "Section Break",
+   "label": "Encabezado del Aviso"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_opening_balance",
+   "fieldtype": "Check",
+   "label": "Saldo Inicial de Corte",
+   "read_only": 1
+  },
+  {
+   "fieldname": "settlement",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Cierre Mensual",
+   "options": "Monthly Settlement",
+   "read_only": 1
+  },
+  {
+   "fieldname": "opening_batch",
+   "fieldtype": "Link",
+   "label": "Lote de Saldo Inicial",
+   "options": "Opening Balance Batch",
+   "read_only": 1
+  },
+  {
+   "fieldname": "period_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Periodo (YYYY-MM)",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Unidad",
+   "options": "Condominium Unit",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fetch_from": "unit.unit_code",
+   "fieldname": "unit_code_snapshot",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Código de Unidad",
+   "read_only": 1
+  },
+  {
+   "fieldname": "owner_snapshot",
+   "fieldtype": "Data",
+   "label": "Propietario al Emitir",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_header",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "issue_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha de Emisión",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "due_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha de Vencimiento",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "default": "Emitido",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Estado",
+   "options": "Emitido\nParcial\nPagado\nAnulado",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "breakdown_section",
+   "fieldtype": "Section Break",
+   "label": "Desglose Congelado (USD / VES)"
+  },
+  {
+   "fieldname": "aliquot_percent",
+   "fieldtype": "Float",
+   "label": "Alícuota (%)",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "common_share_usd",
+   "fieldtype": "Currency",
+   "label": "Gastos Comunes (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reserve_share_usd",
+   "fieldtype": "Currency",
+   "label": "Aporte Fondo de Reserva (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "exclusive_charges_usd",
+   "fieldtype": "Currency",
+   "label": "Gastos Exclusivos (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rounding_adjustment_usd",
+   "fieldtype": "Currency",
+   "label": "Ajuste Redondeo (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_totals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "exchange_rate_usd_ves",
+   "fieldtype": "Float",
+   "label": "Tasa USD/VES al Emitir",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total Aviso (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_ves",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total Aviso (VES)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "outstanding_usd",
+   "fieldtype": "Currency",
+   "label": "Saldo Pendiente (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "storage_section",
+   "fieldtype": "Section Break",
+   "label": "Archivo PDF Permanente (MinIO S3)"
+  },
+  {
+   "fieldname": "pdf_s3_key",
+   "fieldtype": "Data",
+   "label": "Clave S3 del PDF",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Condominium Notice",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-20 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Condominium Notice",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 0,
+   "cancel": 1,
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 0
+  }
+ ],
+ "show_title_field_in_link": 1,
+ "sort_field": "period_key",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "period_key"
+}

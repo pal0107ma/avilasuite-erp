@@ -1,0 +1,109 @@
+{
+ "actions": [],
+ "creation": "2026-12-20 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "unit",
+  "owner_snapshot",
+  "aliquot_percent",
+  "common_share_usd",
+  "reserve_share_usd",
+  "exclusive_charges_usd",
+  "rounding_adjustment_usd",
+  "total_usd",
+  "total_ves",
+  "notice"
+ ],
+ "fields": [
+  {
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Unidad",
+   "options": "Condominium Unit",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "owner_snapshot",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Propietario al Corte",
+   "read_only": 1
+  },
+  {
+   "fieldname": "aliquot_percent",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Alícuota (%)",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "common_share_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Cuota Común (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reserve_share_usd",
+   "fieldtype": "Currency",
+   "label": "Aporte Reserva (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "exclusive_charges_usd",
+   "fieldtype": "Currency",
+   "label": "Gastos Exclusivos (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rounding_adjustment_usd",
+   "fieldtype": "Currency",
+   "label": "Ajuste Redondeo (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total Cuota (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_ves",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total Cuota (VES)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notice",
+   "fieldtype": "Link",
+   "label": "Aviso Emitido",
+   "no_copy": 1,
+   "options": "Condominium Notice",
+   "read_only": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-20 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Monthly Settlement Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "states": []
+}

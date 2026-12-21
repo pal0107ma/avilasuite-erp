@@ -1,0 +1,340 @@
+{
+ "actions": [],
+ "creation": "2026-12-20 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity_section",
+  "condominium_name",
+  "rif",
+  "address",
+  "column_break_identity",
+  "logo",
+  "letterhead_name",
+  "email_sender",
+  "financial_section",
+  "base_currency",
+  "secondary_currency",
+  "reserve_fund_percent",
+  "column_break_financial",
+  "cutoff_day",
+  "due_days",
+  "aliquot_tolerance",
+  "erpnext_section",
+  "company",
+  "default_receivable_account",
+  "column_break_erpnext",
+  "default_income_account",
+  "default_reserve_account",
+  "storage_section",
+  "minio_endpoint",
+  "minio_files_bucket",
+  "minio_backups_bucket",
+  "lottt_section",
+  "default_payroll_fund",
+  "lottt_vacation_base_days",
+  "lottt_vacation_extra_days_per_year",
+  "lottt_vacation_bonus_base_days",
+  "lottt_vacation_bonus_extra_per_year",
+  "lottt_profit_sharing_days",
+  "column_break_lottt",
+  "lottt_guarantee_days_per_quarter",
+  "lottt_additional_days_per_year",
+  "lottt_retroactive_days_per_year",
+  "lottt_max_advance_percent",
+  "lottt_annual_interest_rate",
+  "bcv_sync_section",
+  "auto_sync_bcv_rate",
+  "bcv_rate_api_url",
+  "column_break_bcv_sync",
+  "bcv_last_sync_at",
+  "bcv_last_sync_status"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "Identidad del Condominio"
+  },
+  {
+   "fieldname": "condominium_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nombre del Condominio",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rif",
+   "fieldtype": "Data",
+   "label": "RIF",
+   "reqd": 1
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Small Text",
+   "label": "Dirección"
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo"
+  },
+  {
+   "fieldname": "letterhead_name",
+   "fieldtype": "Link",
+   "label": "Membrete (Letter Head)",
+   "options": "Letter Head"
+  },
+  {
+   "fieldname": "email_sender",
+   "fieldtype": "Data",
+   "label": "Correo Remitente",
+   "options": "Email"
+  },
+  {
+   "fieldname": "financial_section",
+   "fieldtype": "Section Break",
+   "label": "Parámetros Financieros y Cierre"
+  },
+  {
+   "default": "USD",
+   "fieldname": "base_currency",
+   "fieldtype": "Link",
+   "label": "Moneda Base",
+   "options": "Currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "default": "VES",
+   "fieldname": "secondary_currency",
+   "fieldtype": "Link",
+   "label": "Moneda Secundaria",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "default": "10",
+   "fieldname": "reserve_fund_percent",
+   "fieldtype": "Percent",
+   "label": "% Aporte Fondo de Reserva",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_financial",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "25",
+   "fieldname": "cutoff_day",
+   "fieldtype": "Int",
+   "label": "Día de Corte Mensual",
+   "reqd": 1
+  },
+  {
+   "default": "10",
+   "fieldname": "due_days",
+   "fieldtype": "Int",
+   "label": "Días de Vencimiento",
+   "reqd": 1
+  },
+  {
+   "default": "0.01",
+   "fieldname": "aliquot_tolerance",
+   "fieldtype": "Float",
+   "label": "Tolerancia Suma de Alícuotas (%)",
+   "precision": "4",
+   "reqd": 1
+  },
+  {
+   "fieldname": "erpnext_section",
+   "fieldtype": "Section Break",
+   "label": "Integración Contable ERPNext (Opcional)"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Compañía ERPNext",
+   "options": "Company"
+  },
+  {
+   "fieldname": "default_receivable_account",
+   "fieldtype": "Link",
+   "label": "Cuenta por Cobrar por Defecto",
+   "options": "Account"
+  },
+  {
+   "fieldname": "column_break_erpnext",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_income_account",
+   "fieldtype": "Link",
+   "label": "Cuenta de Ingresos por Defecto",
+   "options": "Account"
+  },
+  {
+   "fieldname": "default_reserve_account",
+   "fieldtype": "Link",
+   "label": "Cuenta Fondo de Reserva",
+   "options": "Account"
+  },
+  {
+   "fieldname": "storage_section",
+   "fieldtype": "Section Break",
+   "label": "Almacenamiento MinIO S3 (Overrides Opcionales)"
+  },
+  {
+   "fieldname": "minio_endpoint",
+   "fieldtype": "Data",
+   "label": "Endpoint MinIO"
+  },
+  {
+   "default": "avilasuite-files",
+   "fieldname": "minio_files_bucket",
+   "fieldtype": "Data",
+   "label": "Bucket de Archivos"
+  },
+  {
+   "default": "avilasuite-backups",
+   "fieldname": "minio_backups_bucket",
+   "fieldtype": "Data",
+   "label": "Bucket de Respaldos"
+  },
+  {
+   "fieldname": "lottt_section",
+   "fieldtype": "Section Break",
+   "label": "Parámetros Laborales LOTTT (Venezuela)"
+  },
+  {
+   "fieldname": "default_payroll_fund",
+   "fieldtype": "Link",
+   "label": "Fondo de Prestaciones / Pasivo Laboral por Defecto",
+   "options": "Condominium Fund"
+  },
+  {
+   "default": "15",
+   "fieldname": "lottt_vacation_base_days",
+   "fieldtype": "Int",
+   "label": "Días Base de Vacaciones (1er Año)"
+  },
+  {
+   "default": "1",
+   "fieldname": "lottt_vacation_extra_days_per_year",
+   "fieldtype": "Int",
+   "label": "Días Adicionales Vacaciones / Año"
+  },
+  {
+   "default": "15",
+   "fieldname": "lottt_vacation_bonus_base_days",
+   "fieldtype": "Int",
+   "label": "Días Base Bono Vacacional"
+  },
+  {
+   "default": "1",
+   "fieldname": "lottt_vacation_bonus_extra_per_year",
+   "fieldtype": "Int",
+   "label": "Días Adicionales Bono Vacacional / Año"
+  },
+  {
+   "default": "30",
+   "fieldname": "lottt_profit_sharing_days",
+   "fieldtype": "Int",
+   "label": "Días Anuales Utilidades / Aguinaldos"
+  },
+  {
+   "fieldname": "column_break_lottt",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "15",
+   "fieldname": "lottt_guarantee_days_per_quarter",
+   "fieldtype": "Int",
+   "label": "Días Garantía Prestaciones / Trimestre (Art. 142a)"
+  },
+  {
+   "default": "2",
+   "fieldname": "lottt_additional_days_per_year",
+   "fieldtype": "Int",
+   "label": "Días Adicionales Prestaciones / Año (Art. 142b)"
+  },
+  {
+   "default": "30",
+   "fieldname": "lottt_retroactive_days_per_year",
+   "fieldtype": "Int",
+   "label": "Días Retroactividad / Año (Art. 142c)"
+  },
+  {
+   "default": "75",
+   "fieldname": "lottt_max_advance_percent",
+   "fieldtype": "Percent",
+   "label": "% Máximo Anticipo Prestaciones (Art. 144)"
+  },
+  {
+   "default": "0",
+   "fieldname": "lottt_annual_interest_rate",
+   "fieldtype": "Float",
+   "label": "Tasa Anual Interés Prestaciones BCV (%)",
+   "precision": "4"
+  },
+  {
+   "fieldname": "bcv_sync_section",
+   "fieldtype": "Section Break",
+   "label": "Sincronización Automática Tasa BCV"
+  },
+  {
+   "default": "1",
+   "fieldname": "auto_sync_bcv_rate",
+   "fieldtype": "Check",
+   "label": "Sincronizar Tasa BCV Automáticamente"
+  },
+  {
+   "description": "Opcional. Si se deja vacío usa BCV_RATE_API_URL o https://ve.dolarapi.com/v1/dolares/oficial",
+   "fieldname": "bcv_rate_api_url",
+   "fieldtype": "Data",
+   "label": "URL API Tasa BCV (Override Opcional)"
+  },
+  {
+   "fieldname": "column_break_bcv_sync",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bcv_last_sync_at",
+   "fieldtype": "Datetime",
+   "label": "Última Sincronización BCV",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bcv_last_sync_status",
+   "fieldtype": "Data",
+   "label": "Estado Última Sincronización",
+   "read_only": 1
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-20 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Condominium Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

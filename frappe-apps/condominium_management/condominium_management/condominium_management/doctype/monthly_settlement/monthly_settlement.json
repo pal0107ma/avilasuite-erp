@@ -1,0 +1,237 @@
+{
+ "actions": [],
+ "autoname": "field:period_key",
+ "creation": "2026-12-20 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "period_section",
+  "period_key",
+  "year",
+  "month",
+  "column_break_period",
+  "closing_date",
+  "due_date",
+  "rates_section",
+  "exchange_rate_usd_ves",
+  "exchange_rate_source",
+  "exchange_rate_date",
+  "column_break_rates",
+  "reserve_fund_percent",
+  "total_aliquot_percent",
+  "totals_section",
+  "common_expenses_usd",
+  "reserve_contribution_usd",
+  "exclusive_expenses_usd",
+  "column_break_totals",
+  "grand_total_usd",
+  "grand_total_ves",
+  "expenses_section",
+  "expenses",
+  "lines_section",
+  "lines",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "period_section",
+   "fieldtype": "Section Break",
+   "label": "Periodo de Cierre"
+  },
+  {
+   "fieldname": "period_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Periodo (YYYY-MM)",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "year",
+   "fieldtype": "Int",
+   "label": "Año",
+   "read_only": 1
+  },
+  {
+   "fieldname": "month",
+   "fieldtype": "Int",
+   "label": "Mes",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_period",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "closing_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha de Cierre",
+   "reqd": 1
+  },
+  {
+   "fieldname": "due_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha de Vencimiento",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rates_section",
+   "fieldtype": "Section Break",
+   "label": "Parámetros Congelados al Cierre"
+  },
+  {
+   "fieldname": "exchange_rate_usd_ves",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Tasa USD/VES Congelada",
+   "precision": "6",
+   "reqd": 1
+  },
+  {
+   "default": "BCV",
+   "fieldname": "exchange_rate_source",
+   "fieldtype": "Data",
+   "label": "Fuente de Tasa"
+  },
+  {
+   "fieldname": "exchange_rate_date",
+   "fieldtype": "Date",
+   "label": "Fecha de Tasa"
+  },
+  {
+   "fieldname": "column_break_rates",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reserve_fund_percent",
+   "fieldtype": "Percent",
+   "label": "% Aporte Reserva Congelado",
+   "reqd": 1
+  },
+  {
+   "fieldname": "total_aliquot_percent",
+   "fieldtype": "Float",
+   "label": "Suma Alícuotas Activas (%)",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totales Snapshot del Cierre"
+  },
+  {
+   "default": "0",
+   "fieldname": "common_expenses_usd",
+   "fieldtype": "Currency",
+   "label": "Gastos Comunes (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "reserve_contribution_usd",
+   "fieldtype": "Currency",
+   "label": "Aporte Fondo de Reserva (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "exclusive_expenses_usd",
+   "fieldtype": "Currency",
+   "label": "Gastos Exclusivos (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_totals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "grand_total_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total a Distribuir (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "grand_total_ves",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total a Distribuir (VES)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "expenses_section",
+   "fieldtype": "Section Break",
+   "label": "Gastos Incluidos en el Cierre (Snapshot)"
+  },
+  {
+   "fieldname": "expenses",
+   "fieldtype": "Table",
+   "label": "Gastos",
+   "options": "Monthly Settlement Expense",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lines_section",
+   "fieldtype": "Section Break",
+   "label": "Prorrateo por Unidad (Snapshot)"
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Cuotas por Unidad",
+   "options": "Monthly Settlement Line",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Monthly Settlement",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [
+  {
+   "link_doctype": "Condominium Notice",
+   "link_fieldname": "settlement"
+  }
+ ],
+ "modified": "2026-12-20 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Monthly Settlement",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "period_key",
+ "sort_order": "DESC",
+ "states": []
+}

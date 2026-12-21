@@ -1,0 +1,141 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-20 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "unit",
+  "transfer_date",
+  "debt_responsibility",
+  "column_break_owners",
+  "previous_owner",
+  "previous_owner_name",
+  "new_owner",
+  "new_owner_name",
+  "cutoff_section",
+  "cutoff_balance_usd",
+  "cutoff_balance_ves",
+  "cutoff_credit_usd",
+  "document_s3_key",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Unidad",
+   "options": "Condominium Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "transfer_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha de Traspaso",
+   "reqd": 1
+  },
+  {
+   "default": "Unidad (Ley de Propiedad Horizontal)",
+   "fieldname": "debt_responsibility",
+   "fieldtype": "Data",
+   "label": "Titularidad de Deuda",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_owners",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "previous_owner",
+   "fieldtype": "Link",
+   "label": "Propietario Anterior (Customer)",
+   "options": "Customer"
+  },
+  {
+   "fieldname": "previous_owner_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nombre Propietario Anterior"
+  },
+  {
+   "fieldname": "new_owner",
+   "fieldtype": "Link",
+   "label": "Nuevo Propietario (Customer)",
+   "options": "Customer"
+  },
+  {
+   "fieldname": "new_owner_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nombre Nuevo Propietario",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cutoff_section",
+   "fieldtype": "Section Break",
+   "label": "Saldo al Corte del Traspaso"
+  },
+  {
+   "default": "0",
+   "fieldname": "cutoff_balance_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Saldo al Corte (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "cutoff_balance_ves",
+   "fieldtype": "Currency",
+   "label": "Saldo al Corte (VES)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "cutoff_credit_usd",
+   "fieldtype": "Currency",
+   "label": "Saldo a Favor al Corte (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "document_s3_key",
+   "fieldtype": "Data",
+   "label": "Clave S3 Documento de Traspaso (MinIO)"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Observaciones"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Ownership History",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 0
+  }
+ ],
+ "show_title_field_in_link": 1,
+ "sort_field": "transfer_date",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "new_owner_name"
+}

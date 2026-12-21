@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1
+
+ARG BASE_FRAPPE_IMAGE=frappe/erpnext:v16.62.0
+FROM ${BASE_FRAPPE_IMAGE}
+
+USER frappe
+WORKDIR /home/frappe/frappe-bench
+
+COPY --chown=frappe:0 frappe-apps/condominium_management /home/frappe/frappe-bench/apps/condominium_management
+
+RUN if [ -x /home/frappe/frappe-bench/env/bin/pip ]; then \
+      /home/frappe/frappe-bench/env/bin/pip install --no-cache-dir -e /home/frappe/frappe-bench/apps/condominium_management; \
+    else \
+      uv pip install --python /home/frappe/frappe-bench/env/bin/python --no-cache -e /home/frappe/frappe-bench/apps/condominium_management; \
+    fi && \
+    chmod -R g=u /home/frappe/frappe-bench/apps/condominium_management

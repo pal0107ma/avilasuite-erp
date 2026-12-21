@@ -1,0 +1,100 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-20 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rate_date",
+  "from_currency",
+  "to_currency",
+  "column_break_rate",
+  "rate",
+  "source",
+  "reference_note",
+  "evidence_s3_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "rate_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha de Tasa",
+   "reqd": 1
+  },
+  {
+   "default": "USD",
+   "fieldname": "from_currency",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Moneda Origen",
+   "options": "Currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "default": "VES",
+   "fieldname": "to_currency",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Moneda Destino",
+   "options": "Currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_rate",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rate",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Tasa (VES por 1 USD)",
+   "precision": "6",
+   "reqd": 1
+  },
+  {
+   "default": "BCV",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Fuente",
+   "options": "BCV\nManual\nOtra",
+   "reqd": 1
+  },
+  {
+   "fieldname": "reference_note",
+   "fieldtype": "Small Text",
+   "label": "Referencia / Respaldo"
+  },
+  {
+   "fieldname": "evidence_s3_key",
+   "fieldtype": "Data",
+   "label": "Clave S3 Evidencia (MinIO)"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Exchange Rate Snapshot",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "rate_date",
+ "sort_order": "DESC",
+ "states": []
+}

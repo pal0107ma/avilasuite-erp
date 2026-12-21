@@ -1,0 +1,281 @@
+{
+ "actions": [],
+ "autoname": "PR-.YYYY.-.#####",
+ "creation": "2026-12-20 12:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "header_section",
+  "period_key",
+  "pay_frequency",
+  "period_sequence",
+  "start_date",
+  "end_date",
+  "payment_date",
+  "column_break_header",
+  "exchange_rate_usd_ves",
+  "exchange_rate_source",
+  "expense_category",
+  "include_employer_contributions_in_expense",
+  "include_provisions_in_expense",
+  "generated_expense",
+  "lines_section",
+  "lines",
+  "totals_section",
+  "total_earnings_usd",
+  "total_deductions_usd",
+  "total_net_pay_usd",
+  "total_net_pay_ves",
+  "column_break_totals",
+  "total_employer_contributions_usd",
+  "total_provisions_usd",
+  "total_condominium_cost_usd",
+  "paid_usd",
+  "outstanding_pay_usd",
+  "payment_status",
+  "notes",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "header_section",
+   "fieldtype": "Section Break",
+   "label": "Corrida de Nómina"
+  },
+  {
+   "fieldname": "period_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Período (YYYY-MM)",
+   "reqd": 1
+  },
+  {
+   "default": "Quincenal",
+   "fieldname": "pay_frequency",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Frecuencia",
+   "options": "Quincenal\nMensual",
+   "reqd": 1
+  },
+  {
+   "default": "1ra Quincena",
+   "fieldname": "period_sequence",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Secuencia",
+   "options": "1ra Quincena\n2da Quincena\nMensual",
+   "reqd": 1
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Fecha Inicio",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "Fecha Fin",
+   "reqd": 1
+  },
+  {
+   "fieldname": "payment_date",
+   "fieldtype": "Date",
+   "label": "Fecha de Pago",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_header",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "exchange_rate_usd_ves",
+   "fieldtype": "Float",
+   "label": "Tasa USD/VES",
+   "precision": "4"
+  },
+  {
+   "fieldname": "exchange_rate_source",
+   "fieldtype": "Data",
+   "label": "Fuente Tasa",
+   "read_only": 1
+  },
+  {
+   "default": "Nómina",
+   "fieldname": "expense_category",
+   "fieldtype": "Data",
+   "label": "Categoría de Gasto"
+  },
+  {
+   "default": "1",
+   "fieldname": "include_employer_contributions_in_expense",
+   "fieldtype": "Check",
+   "label": "Incluir Aportes Patronales en el Gasto Común"
+  },
+  {
+   "default": "0",
+   "fieldname": "include_provisions_in_expense",
+   "fieldtype": "Check",
+   "label": "Incluir Provisiones Laborales en el Gasto Común"
+  },
+  {
+   "fieldname": "generated_expense",
+   "fieldtype": "Link",
+   "label": "Gasto Generado (Condominium Expense)",
+   "options": "Condominium Expense",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lines_section",
+   "fieldtype": "Section Break",
+   "label": "Trabajadores Incluidos"
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Líneas de Nómina",
+   "options": "Condominium Payroll Run Line"
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totales y Desembolso"
+  },
+  {
+   "default": "0",
+   "fieldname": "total_earnings_usd",
+   "fieldtype": "Currency",
+   "label": "Total Asignaciones (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_deductions_usd",
+   "fieldtype": "Currency",
+   "label": "Total Deducciones (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_net_pay_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Neto a Pagar (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_net_pay_ves",
+   "fieldtype": "Currency",
+   "label": "Neto a Pagar (VES)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_totals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "total_employer_contributions_usd",
+   "fieldtype": "Currency",
+   "label": "Total Aportes Patronales (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_provisions_usd",
+   "fieldtype": "Currency",
+   "label": "Total Provisiones Período (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_condominium_cost_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Costo Total Condominio (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "paid_usd",
+   "fieldtype": "Currency",
+   "label": "Pagado en Tesorería (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "outstanding_pay_usd",
+   "fieldtype": "Currency",
+   "label": "Pendiente por Desembolsar (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "Pendiente",
+   "fieldname": "payment_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Estado de Pago",
+   "options": "Pendiente\nParcial\nPagado\nAnulado",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Observaciones"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Condominium Payroll Run",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [
+  {
+   "link_doctype": "Condominium Payroll Slip",
+   "link_fieldname": "payroll_run"
+  }
+ ],
+ "modified": "2026-12-20 12:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Condominium Payroll Run",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "period_key",
+ "sort_order": "DESC",
+ "states": []
+}

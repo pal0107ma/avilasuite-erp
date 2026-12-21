@@ -1,0 +1,268 @@
+{
+ "actions": [],
+ "autoname": "PS-.YYYY.-.#####",
+ "creation": "2026-12-20 12:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "header_section",
+  "payroll_run",
+  "period_key",
+  "pay_frequency",
+  "worker",
+  "worker_name",
+  "position_snapshot",
+  "column_break_header",
+  "start_date",
+  "end_date",
+  "payment_date",
+  "exchange_rate_usd_ves",
+  "daily_base_salary_usd",
+  "daily_integral_salary_usd",
+  "items_section",
+  "items",
+  "totals_section",
+  "gross_earnings_usd",
+  "total_deductions_usd",
+  "net_pay_usd",
+  "net_pay_ves",
+  "column_break_totals",
+  "employer_contributions_usd",
+  "vacation_provision_usd",
+  "profit_sharing_provision_usd",
+  "paid_usd",
+  "outstanding_usd",
+  "payment_status",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "header_section",
+   "fieldtype": "Section Break",
+   "label": "Recibo de Nómina"
+  },
+  {
+   "fieldname": "payroll_run",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Corrida de Nómina",
+   "options": "Condominium Payroll Run",
+   "reqd": 1
+  },
+  {
+   "fieldname": "period_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Período (YYYY-MM)",
+   "reqd": 1
+  },
+  {
+   "default": "Quincenal",
+   "fieldname": "pay_frequency",
+   "fieldtype": "Select",
+   "label": "Frecuencia",
+   "options": "Quincenal\nMensual"
+  },
+  {
+   "fieldname": "worker",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Trabajador",
+   "options": "Condominium Worker",
+   "reqd": 1
+  },
+  {
+   "fieldname": "worker_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nombre Trabajador"
+  },
+  {
+   "fieldname": "position_snapshot",
+   "fieldtype": "Data",
+   "label": "Cargo (Snapshot)"
+  },
+  {
+   "fieldname": "column_break_header",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Desde"
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "Hasta"
+  },
+  {
+   "fieldname": "payment_date",
+   "fieldtype": "Date",
+   "label": "Fecha de Pago"
+  },
+  {
+   "default": "0",
+   "fieldname": "exchange_rate_usd_ves",
+   "fieldtype": "Float",
+   "label": "Tasa USD/VES",
+   "precision": "4"
+  },
+  {
+   "default": "0",
+   "fieldname": "daily_base_salary_usd",
+   "fieldtype": "Float",
+   "label": "Salario Base Diario (USD)",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "daily_integral_salary_usd",
+   "fieldtype": "Float",
+   "label": "Salario Integral Diario LOTTT (USD)",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "items_section",
+   "fieldtype": "Section Break",
+   "label": "Detalle de Conceptos"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Conceptos",
+   "options": "Condominium Payroll Slip Item"
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totales y Provisiones"
+  },
+  {
+   "default": "0",
+   "fieldname": "gross_earnings_usd",
+   "fieldtype": "Currency",
+   "label": "Total Asignaciones (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_deductions_usd",
+   "fieldtype": "Currency",
+   "label": "Total Deducciones (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "net_pay_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Neto a Pagar (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "net_pay_ves",
+   "fieldtype": "Currency",
+   "label": "Neto a Pagar (VES)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_totals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "employer_contributions_usd",
+   "fieldtype": "Currency",
+   "label": "Aportes Patronales (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "vacation_provision_usd",
+   "fieldtype": "Currency",
+   "label": "Provisión Vacaciones/Bono (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "profit_sharing_provision_usd",
+   "fieldtype": "Currency",
+   "label": "Provisión Utilidades (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "paid_usd",
+   "fieldtype": "Currency",
+   "label": "Pagado (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "outstanding_usd",
+   "fieldtype": "Currency",
+   "label": "Saldo Pendiente (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "Pendiente",
+   "fieldname": "payment_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Estado de Pago",
+   "options": "Pendiente\nParcial\nPagado\nAnulado",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Condominium Payroll Slip",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-20 12:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Condominium Payroll Slip",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "period_key",
+ "sort_order": "DESC",
+ "states": []
+}

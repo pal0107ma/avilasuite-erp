@@ -1,0 +1,196 @@
+{
+ "actions": [],
+ "autoname": "TM-.YYYY.-.#####",
+ "creation": "2026-12-20 11:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "header_section",
+  "movement_date",
+  "movement_type",
+  "allow_overdraft",
+  "column_break_header",
+  "exchange_rate",
+  "fund",
+  "accounts_section",
+  "source_account",
+  "source_currency",
+  "source_amount",
+  "column_break_dest",
+  "destination_account",
+  "destination_currency",
+  "destination_amount",
+  "trace_section",
+  "reference_doctype",
+  "reference_name",
+  "reference_number",
+  "receipt_s3_key",
+  "notes",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "header_section",
+   "fieldtype": "Section Break",
+   "label": "Movimiento de Tesorería"
+  },
+  {
+   "fieldname": "movement_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha",
+   "reqd": 1
+  },
+  {
+   "default": "Ingreso",
+   "fieldname": "movement_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tipo de Movimiento",
+   "options": "Ingreso\nEgreso\nTransferencia\nConversión\nSaldo Inicial",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "allow_overdraft",
+   "fieldtype": "Check",
+   "label": "Permitir Sobregiro en Cuenta Origen"
+  },
+  {
+   "fieldname": "column_break_header",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Tasa USD/VES",
+   "precision": "6"
+  },
+  {
+   "fieldname": "fund",
+   "fieldtype": "Link",
+   "label": "Fondo Afectado (Opcional)",
+   "options": "Condominium Fund"
+  },
+  {
+   "fieldname": "accounts_section",
+   "fieldtype": "Section Break",
+   "label": "Cuentas y Montos"
+  },
+  {
+   "fieldname": "source_account",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Cuenta Origen",
+   "options": "Treasury Account"
+  },
+  {
+   "fieldname": "source_currency",
+   "fieldtype": "Data",
+   "label": "Moneda Origen",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "source_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Monto Origen",
+   "precision": "2"
+  },
+  {
+   "fieldname": "column_break_dest",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "destination_account",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Cuenta Destino",
+   "options": "Treasury Account"
+  },
+  {
+   "fieldname": "destination_currency",
+   "fieldtype": "Data",
+   "label": "Moneda Destino",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "destination_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Monto Destino",
+   "precision": "2"
+  },
+  {
+   "fieldname": "trace_section",
+   "fieldtype": "Section Break",
+   "label": "Trazabilidad"
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Data",
+   "label": "DocType de Referencia",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Data",
+   "label": "Documento de Referencia",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_number",
+   "fieldtype": "Data",
+   "label": "N° Referencia Bancaria"
+  },
+  {
+   "fieldname": "receipt_s3_key",
+   "fieldtype": "Data",
+   "label": "Clave S3 Comprobante (MinIO)"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Observaciones"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Treasury Movement",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-20 11:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Treasury Movement",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "movement_date",
+ "sort_order": "DESC",
+ "states": []
+}

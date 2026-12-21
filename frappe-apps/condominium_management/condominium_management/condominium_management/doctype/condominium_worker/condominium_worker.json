@@ -1,0 +1,274 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-20 12:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity_section",
+  "worker_code",
+  "full_name",
+  "cedula",
+  "position",
+  "status",
+  "column_break_identity",
+  "hire_date",
+  "termination_date",
+  "phone",
+  "email",
+  "bank_account_info",
+  "erpnext_employee",
+  "compensation_section",
+  "pay_frequency",
+  "salary_currency",
+  "base_salary_monthly",
+  "column_break_comp",
+  "cestaticket_monthly_usd",
+  "profit_sharing_days_override",
+  "concepts_section",
+  "concepts",
+  "liability_section",
+  "accumulated_guarantee_usd",
+  "accumulated_interest_usd",
+  "accumulated_advances_usd",
+  "column_break_liab",
+  "accumulated_vacation_provision_usd",
+  "accumulated_profit_sharing_provision_usd",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "Datos del Trabajador"
+  },
+  {
+   "fieldname": "worker_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Código",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nombre Completo",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cedula",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Cédula / RIF",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "position",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Cargo",
+   "reqd": 1
+  },
+  {
+   "default": "Activo",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Estado",
+   "options": "Activo\nInactivo\nLiquidado",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hire_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha de Ingreso",
+   "reqd": 1
+  },
+  {
+   "fieldname": "termination_date",
+   "fieldtype": "Date",
+   "label": "Fecha de Egreso / Liquidación"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Teléfono"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Correo Electrónico",
+   "options": "Email"
+  },
+  {
+   "fieldname": "bank_account_info",
+   "fieldtype": "Data",
+   "label": "Cuenta Bancaria / Pago Móvil"
+  },
+  {
+   "fieldname": "erpnext_employee",
+   "fieldtype": "Link",
+   "label": "Empleado ERPNext (Opcional)",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "compensation_section",
+   "fieldtype": "Section Break",
+   "label": "Compensación Vigente"
+  },
+  {
+   "default": "Quincenal",
+   "fieldname": "pay_frequency",
+   "fieldtype": "Select",
+   "label": "Frecuencia de Pago",
+   "options": "Quincenal\nMensual",
+   "reqd": 1
+  },
+  {
+   "default": "USD",
+   "fieldname": "salary_currency",
+   "fieldtype": "Select",
+   "label": "Moneda Salarial",
+   "options": "USD\nVES",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "base_salary_monthly",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Salario Base Mensual",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_comp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "cestaticket_monthly_usd",
+   "fieldtype": "Currency",
+   "label": "Cestaticket Mensual (USD)",
+   "precision": "2"
+  },
+  {
+   "default": "0",
+   "fieldname": "profit_sharing_days_override",
+   "fieldtype": "Int",
+   "label": "Días de Utilidades (Override Opcional)"
+  },
+  {
+   "fieldname": "concepts_section",
+   "fieldtype": "Section Break",
+   "label": "Conceptos Recurrentes Asignados"
+  },
+  {
+   "fieldname": "concepts",
+   "fieldtype": "Table",
+   "label": "Conceptos",
+   "options": "Condominium Worker Concept"
+  },
+  {
+   "fieldname": "liability_section",
+   "fieldtype": "Section Break",
+   "label": "Saldos Acumulados de Pasivo Laboral (USD)"
+  },
+  {
+   "default": "0",
+   "fieldname": "accumulated_guarantee_usd",
+   "fieldtype": "Currency",
+   "label": "Garantía Prestaciones Acumulada (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "accumulated_interest_usd",
+   "fieldtype": "Currency",
+   "label": "Intereses Prestaciones Pendientes (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "accumulated_advances_usd",
+   "fieldtype": "Currency",
+   "label": "Anticipos Prestaciones Acumulados (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_liab",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "accumulated_vacation_provision_usd",
+   "fieldtype": "Currency",
+   "label": "Provisión Vacaciones/Bono Acumulada (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "accumulated_profit_sharing_provision_usd",
+   "fieldtype": "Currency",
+   "label": "Provisión Utilidades Acumulada (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Observaciones"
+  }
+ ],
+ "links": [
+  {
+   "link_doctype": "Worker Salary History",
+   "link_fieldname": "worker"
+  },
+  {
+   "link_doctype": "Condominium Payroll Slip",
+   "link_fieldname": "worker"
+  },
+  {
+   "link_doctype": "Labor Liability Movement",
+   "link_fieldname": "worker"
+  }
+ ],
+ "modified": "2026-12-20 12:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Condominium Worker",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "show_title_field_in_link": 1,
+ "sort_field": "worker_code",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "full_name"
+}
