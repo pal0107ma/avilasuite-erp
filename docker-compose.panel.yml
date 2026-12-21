@@ -1,0 +1,29 @@
+services:
+  condo-panel-web:
+    build:
+      context: ./apps/condo-panel
+      dockerfile: Dockerfile.dev
+    env_file:
+      - path: ./apps/condo-panel/.env
+        required: false
+    environment:
+      VITE_MANAGERS_API_URL: ${VITE_MANAGERS_API_URL:-http://localhost:9080/v1/managers}
+      VITE_ERP_API_URL: ${VITE_ERP_API_URL:-http://localhost:9081}
+      VITE_ALLOW_LOCAL_FALLBACK: ${VITE_ALLOW_LOCAL_FALLBACK:-true}
+      VITE_KEYCLOAK_AUTHORITY: ${VITE_KEYCLOAK_AUTHORITY:-http://isolated.localhost:8081/realms/managers}
+      VITE_KEYCLOAK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-web-app-client}
+      VITE_PANEL_BASE_URL: ${VITE_PANEL_BASE_URL:-http://localhost:3003}
+      VITE_LAUNCHER_BASE_URL: ${VITE_LAUNCHER_BASE_URL:-http://localhost:3001}
+      CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-false}
+    ports:
+      - "${CONDO_PANEL_PORT:-3003}:3003"
+    volumes:
+      - ./apps/condo-panel:/app
+      - /app/node_modules
+    networks:
+      - avilasuite
+    restart: unless-stopped
+
+networks:
+  avilasuite:
+    external: true
