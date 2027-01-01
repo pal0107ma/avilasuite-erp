@@ -113,19 +113,58 @@ export const transferOwnershipSchema = Joi.object<TransferOwnershipFormValues>({
 
 export interface CreateExpenseFormValues {
   expense_date: string;
-  expense_type: "Común" | "Exclusivo";
+  expense_type: "Común" | "Exclusivo" | "Extraordinario";
+  allocation_basis: "Alícuota" | "Partes Iguales" | "Por Torre (Alícuota)" | "Por Torre (Partes Iguales)";
+  target_tower: string;
   target_unit: string;
+  apply_reserve_fund: boolean;
   category: string;
   description: string;
   supplier_name: string;
   invoice_number: string;
   original_currency: "USD" | "VES";
   original_amount: number | string;
+  // Pago al contado o con inicial en 1 paso
+  initial_payment_mode: "Por Pagar" | "Pagado" | "Parcial";
+  initial_payment_account: string;
+  initial_payment_amount: number | string;
+  initial_payment_date: string;
+  initial_payment_exchange_rate: number | string;
+  initial_payment_reference: string;
+  // Cargo a Fondo
+  charge_to_fund: boolean;
+  fund: string;
+  exclude_from_settlement: boolean;
+  // Diferimiento en cuotas
+  is_deferred: boolean;
+  installment_count: number | string;
+  // Reembolso a propietario / Junta
+  is_reimbursement: boolean;
+  reimbursement_unit: string;
+  reimbursement_person_name: string;
+  reimbursement_mode: "" | "Tesorería" | "Saldo a Favor";
 }
 
 export const createExpenseSchema = Joi.object<CreateExpenseFormValues>({
   expense_date: isoDateField(true),
-  expense_type: Joi.string().valid("Común", "Exclusivo").required().messages(messagesEs),
+  expense_type: Joi.string().valid("Común", "Exclusivo", "Extraordinario").required().messages(messagesEs),
+  allocation_basis: Joi.string()
+    .valid("Alícuota", "Partes Iguales", "Por Torre (Alícuota)", "Por Torre (Partes Iguales)")
+    .default("Alícuota")
+    .messages(messagesEs),
+  target_tower: Joi.when("expense_type", {
+    is: Joi.valid("Común", "Extraordinario"),
+    then: Joi.when("allocation_basis", {
+      is: Joi.valid("Por Torre (Alícuota)", "Por Torre (Partes Iguales)"),
+      then: Joi.string().trim().required().messages({
+        ...messagesEs,
+        "string.empty": "Selecciona la torre objetivo para prorrateo Por Torre.",
+        "any.required": "Selecciona la torre objetivo para prorrateo Por Torre."
+      }),
+      otherwise: Joi.string().trim().allow("").optional()
+    }),
+    otherwise: Joi.string().trim().allow("").optional()
+  }),
   target_unit: Joi.when("expense_type", {
     is: "Exclusivo",
     then: Joi.string().trim().required().messages({
@@ -135,22 +174,157 @@ export const createExpenseSchema = Joi.object<CreateExpenseFormValues>({
     }),
     otherwise: Joi.string().trim().allow("").optional()
   }),
+  apply_reserve_fund: Joi.boolean().default(true),
   category: Joi.string().trim().min(2).max(80).required().messages(messagesEs),
   description: Joi.string().trim().min(3).max(240).required().messages(messagesEs),
   supplier_name: Joi.string().trim().min(2).max(140).required().messages(messagesEs),
   invoice_number: Joi.string().trim().max(60).allow("").optional().messages(messagesEs),
   original_currency: Joi.string().valid("USD", "VES").required().messages(messagesEs),
-  original_amount: requiredPositiveNumber()
+  original_amount: requiredPositiveNumber(),
+  initial_payment_mode: Joi.string().valid("Por Pagar", "Pagado", "Parcial").default("Por Pagar").messages(messagesEs),
+  initial_payment_account: Joi.when("initial_payment_mode", {
+    is: Joi.valid("Pagado", "Parcial"),
+    then: Joi.string().trim().required().messages({
+      ...messagesEs,
+      "string.empty": "Selecciona la cuenta de tesorería para el pago.",
+      "any.required": "Selecciona la cuenta de tesorería para el pago."
+    }),
+    otherwise: Joi.string().trim().allow("").optional()
+  }),
+  initial_payment_amount: Joi.when("initial_payment_mode", {
+    is: "Parcial",
+    then: requiredPositiveNumber(),
+    otherwise: Joi.any().optional()
+  }),
+  initial_payment_date: isoDateField(false),
+  initial_payment_exchange_rate: optionalPositiveNumber(),
+  initial_payment_reference: Joi.string().trim().max(80).allow("").optional().messages(messagesEs),
+  charge_to_fund: Joi.boolean().default(false),
+  fund: Joi.when("charge_to_fund", {
+    is: true,
+    then: Joi.string().trim().required().messages({
+      ...messagesEs,
+      "string.empty": "Selecciona el fondo que financiará este gasto.",
+      "any.required": "Selecciona el fondo que financiará este gasto."
+    }),
+    otherwise: Joi.string().trim().allow("").optional()
+  }),
+  exclude_from_settlement: Joi.boolean().default(false),
+  is_deferred: Joi.boolean().default(false),
+  installment_count: Joi.when("is_deferred", {
+    is: true,
+    then: Joi.number().empty("").integer().min(2).max(36).required().messages({
+      ...messagesEs,
+      "number.min": "Debe diferir en al menos 2 cuotas.",
+      "number.max": "El máximo permitido es 36 cuotas."
+    }),
+    otherwise: Joi.any().optional()
+  }),
+  is_reimbursement: Joi.boolean().default(false),
+  reimbursement_unit: Joi.when("is_reimbursement", {
+    is: true,
+    then: Joi.string().trim().required().messages({
+      ...messagesEs,
+      "string.empty": "Selecciona la unidad del propietario a reembolsar.",
+      "any.required": "Selecciona la unidad del propietario a reembolsar."
+    }),
+    otherwise: Joi.string().trim().allow("").optional()
+  }),
+  reimbursement_person_name: Joi.string().trim().max(140).allow("").optional().messages(messagesEs),
+  reimbursement_mode: Joi.when("is_reimbursement", {
+    is: true,
+    then: Joi.string().valid("Tesorería", "Saldo a Favor").required().messages(messagesEs),
+    otherwise: Joi.string().allow("").optional()
+  })
+});
+
+export interface RecurringTemplateFormValues {
+  template_name: string;
+  status: "Activo" | "Inactivo";
+  expense_type: "Común" | "Exclusivo" | "Extraordinario";
+  allocation_basis: "Alícuota" | "Partes Iguales" | "Por Torre (Alícuota)" | "Por Torre (Partes Iguales)";
+  target_tower: string;
+  target_unit: string;
+  apply_reserve_fund: boolean;
+  category: string;
+  supplier_name: string;
+  description: string;
+  original_currency: "USD" | "VES";
+  default_amount: number | string;
+  is_variable_amount: boolean;
+  default_day_of_month: number | string;
+  fund: string;
+  charge_to_fund: boolean;
+  exclude_from_settlement: boolean;
+  default_payment_mode: "Por Pagar" | "Pagado";
+  default_treasury_account: string;
+}
+
+export const recurringTemplateSchema = Joi.object<RecurringTemplateFormValues>({
+  template_name: Joi.string().trim().min(2).max(120).required().messages(messagesEs),
+  status: Joi.string().valid("Activo", "Inactivo").default("Activo").messages(messagesEs),
+  expense_type: Joi.string().valid("Común", "Exclusivo", "Extraordinario").required().messages(messagesEs),
+  allocation_basis: Joi.string()
+    .valid("Alícuota", "Partes Iguales", "Por Torre (Alícuota)", "Por Torre (Partes Iguales)")
+    .default("Alícuota")
+    .messages(messagesEs),
+  target_tower: Joi.when("expense_type", {
+    is: Joi.valid("Común", "Extraordinario"),
+    then: Joi.when("allocation_basis", {
+      is: Joi.valid("Por Torre (Alícuota)", "Por Torre (Partes Iguales)"),
+      then: Joi.string().trim().required().messages(messagesEs),
+      otherwise: Joi.string().trim().allow("").optional()
+    }),
+    otherwise: Joi.string().trim().allow("").optional()
+  }),
+  target_unit: Joi.when("expense_type", {
+    is: "Exclusivo",
+    then: Joi.string().trim().required().messages(messagesEs),
+    otherwise: Joi.string().trim().allow("").optional()
+  }),
+  apply_reserve_fund: Joi.boolean().default(true),
+  category: Joi.string().trim().min(2).max(80).required().messages(messagesEs),
+  supplier_name: Joi.string().trim().min(2).max(140).required().messages(messagesEs),
+  description: Joi.string().trim().min(3).max(240).required().messages(messagesEs),
+  original_currency: Joi.string().valid("USD", "VES").required().messages(messagesEs),
+  default_amount: requiredPositiveNumber(),
+  is_variable_amount: Joi.boolean().default(false),
+  default_day_of_month: Joi.number().empty("").integer().min(1).max(28).default(1).messages(messagesEs),
+  charge_to_fund: Joi.boolean().default(false),
+  fund: Joi.when("charge_to_fund", {
+    is: true,
+    then: Joi.string().trim().required().messages(messagesEs),
+    otherwise: Joi.string().trim().allow("").optional()
+  }),
+  exclude_from_settlement: Joi.boolean().default(false),
+  default_payment_mode: Joi.string().valid("Por Pagar", "Pagado").default("Por Pagar").messages(messagesEs),
+  default_treasury_account: Joi.when("default_payment_mode", {
+    is: "Pagado",
+    then: Joi.string().trim().required().messages({
+      ...messagesEs,
+      "string.empty": "Selecciona la cuenta de tesorería sugerida.",
+      "any.required": "Selecciona la cuenta de tesorería sugerida."
+    }),
+    otherwise: Joi.string().trim().allow("").optional()
+  })
 });
 
 export interface PayExpenseFormValues {
   treasury_account: string;
+  amount: number | string;
+  movement_date: string;
+  exchange_rate: number | string;
   reference_number: string;
+  notes: string;
 }
 
 export const payExpenseSchema = Joi.object<PayExpenseFormValues>({
   treasury_account: Joi.string().trim().required().messages(messagesEs),
-  reference_number: Joi.string().trim().max(80).allow("").optional().messages(messagesEs)
+  amount: requiredPositiveNumber(),
+  movement_date: isoDateField(true),
+  exchange_rate: optionalPositiveNumber(),
+  reference_number: Joi.string().trim().max(80).allow("").optional().messages(messagesEs),
+  notes: Joi.string().trim().max(300).allow("").optional().messages(messagesEs)
 });
 
 // ---------------------------------------------------------------------------
@@ -186,13 +360,43 @@ export const registerPaymentSchema = Joi.object<RegisterPaymentFormValues>({
 // 5. Tesorería (TreasuryPage)
 // ---------------------------------------------------------------------------
 
+export interface FundFormValues {
+  fund_name: string;
+  fund_type: "Reserva" | "Prestaciones" | "Especial";
+  is_default_reserve: boolean;
+  status: "Activo" | "Inactivo";
+  accounting_balance_usd: number | string;
+  description: string;
+}
+
+export const fundFormSchema = Joi.object<FundFormValues>({
+  fund_name: Joi.string().trim().min(2).max(120).required().messages(messagesEs),
+  fund_type: Joi.string().valid("Reserva", "Prestaciones", "Especial").required().messages(messagesEs),
+  is_default_reserve: Joi.boolean().required().messages(messagesEs),
+  status: Joi.string().valid("Activo", "Inactivo").required().messages(messagesEs),
+  accounting_balance_usd: Joi.number().empty("").min(0).default(0).messages(messagesEs),
+  description: Joi.string().trim().max(300).allow("").optional().messages(messagesEs)
+});
+
 export interface CreateTreasuryAccountFormValues {
   account_name: string;
   account_type: "Banco" | "Caja" | "Billetera Digital" | "Custodia Terceros";
+  custodian_owner: string;
   currency: "USD" | "VES";
+  status: "Activa" | "Inactiva";
   bank_name: string;
+  bank_code: string;
   account_number: string;
+  holder_name: string;
+  holder_document: string;
+  pago_movil_phone: string;
+  payment_instructions: string;
+  accepts_owner_payments: boolean;
   fund: string;
+  opening_balance: number | string;
+  opening_date: string;
+  opening_exchange_rate: number | string;
+  opening_reference: string;
 }
 
 export const createTreasuryAccountSchema = Joi.object<CreateTreasuryAccountFormValues>({
@@ -201,17 +405,106 @@ export const createTreasuryAccountSchema = Joi.object<CreateTreasuryAccountFormV
     .valid("Banco", "Caja", "Billetera Digital", "Custodia Terceros")
     .required()
     .messages(messagesEs),
+  custodian_owner: Joi.when("account_type", {
+    is: Joi.valid("Custodia Terceros", "Caja"),
+    then: Joi.string().trim().allow("").optional().messages(messagesEs),
+    otherwise: Joi.string().trim().valid("").optional().messages({
+      ...messagesEs,
+      "any.only": "Solo las cuentas tipo Caja o Custodia Terceros pueden asignarse a un propietario."
+    })
+  }),
   currency: Joi.string().valid("USD", "VES").required().messages(messagesEs),
+  status: Joi.string().valid("Activa", "Inactiva").default("Activa").messages(messagesEs),
   bank_name: Joi.string().trim().max(100).allow("").optional().messages(messagesEs),
-  account_number: Joi.string().trim().max(60).allow("").optional().messages(messagesEs),
-  fund: Joi.string().trim().allow("").optional().messages(messagesEs)
+  bank_code: Joi.string()
+    .trim()
+    .pattern(/^[0-9]{4}$/)
+    .allow("")
+    .optional()
+    .messages({
+      ...messagesEs,
+      "string.pattern.base": "El código de banco debe tener 4 dígitos (ej. 0134)."
+    }),
+  account_number: Joi.string().trim().max(120).allow("").optional().messages(messagesEs),
+  holder_name: Joi.string().trim().max(140).allow("").optional().messages(messagesEs),
+  holder_document: Joi.string().trim().max(32).allow("").optional().messages(messagesEs),
+  pago_movil_phone: Joi.string().trim().max(32).allow("").optional().messages(messagesEs),
+  payment_instructions: Joi.string().trim().max(400).allow("").optional().messages(messagesEs),
+  accepts_owner_payments: Joi.boolean().default(true).messages(messagesEs),
+  fund: Joi.string().trim().allow("").optional().messages(messagesEs),
+  opening_balance: Joi.number().empty("").min(0).optional().messages(messagesEs),
+  opening_date: isoDateField(false),
+  opening_exchange_rate: optionalPositiveNumber(),
+  opening_reference: Joi.string().trim().max(80).allow("").optional().messages(messagesEs)
+});
+
+export interface CustodyOperationFormValues {
+  operation_mode: "assign" | "return" | "direct_income";
+  custody_account: string;
+  counterparty_account: string;
+  movement_date: string;
+  amount: number | string;
+  exchange_rate: number | string;
+  reference_number: string;
+  notes: string;
+}
+
+export const custodyOperationSchema = Joi.object<CustodyOperationFormValues>({
+  operation_mode: Joi.string().valid("assign", "return", "direct_income").required().messages(messagesEs),
+  custody_account: Joi.string().trim().required().messages({
+    ...messagesEs,
+    "string.empty": "Selecciona la cuenta en custodia del propietario.",
+    "any.required": "Selecciona la cuenta en custodia del propietario."
+  }),
+  counterparty_account: Joi.when("operation_mode", {
+    is: Joi.valid("assign", "return"),
+    then: Joi.string()
+      .trim()
+      .required()
+      .disallow(Joi.ref("custody_account"))
+      .messages({
+        ...messagesEs,
+        "string.empty": "Selecciona la cuenta bancaria o caja del condominio.",
+        "any.required": "Selecciona la cuenta bancaria o caja del condominio.",
+        "any.invalid": "La cuenta del condominio debe ser distinta a la cuenta en custodia."
+      }),
+    otherwise: Joi.string().trim().allow("").optional()
+  }),
+  movement_date: isoDateField(true),
+  amount: requiredPositiveNumber(),
+  exchange_rate: optionalPositiveNumber(),
+  reference_number: Joi.string().trim().max(80).allow("").optional().messages(messagesEs),
+  notes: Joi.string().trim().max(300).allow("").optional().messages(messagesEs)
+});
+
+export interface CustodyHandoverFormValues {
+  new_custodian_owner: string;
+  new_account_name: string;
+  handover_date: string;
+  reference_number: string;
+  notes: string;
+}
+
+export const custodyHandoverSchema = Joi.object<CustodyHandoverFormValues>({
+  new_custodian_owner: Joi.string().trim().required().messages({
+    ...messagesEs,
+    "string.empty": "Selecciona el nuevo propietario custodio.",
+    "any.required": "Selecciona el nuevo propietario custodio."
+  }),
+  new_account_name: Joi.string().trim().max(120).allow("").optional().messages(messagesEs),
+  handover_date: isoDateField(true),
+  reference_number: Joi.string().trim().max(80).allow("").optional().messages(messagesEs),
+  notes: Joi.string().trim().max(300).allow("").optional().messages(messagesEs)
 });
 
 export interface CreateTreasuryMovementFormValues {
   movement_type: "Ingreso" | "Egreso" | "Transferencia" | "Conversión" | "Saldo Inicial";
   movement_date: string;
+  movement_category: string;
+  fund: string;
   source_account: string;
   source_amount: number | string;
+  bank_fee_amount: number | string;
   destination_account: string;
   destination_amount: number | string;
   exchange_rate: number | string;
@@ -225,6 +518,8 @@ export const createTreasuryMovementSchema = Joi.object<CreateTreasuryMovementFor
     .required()
     .messages(messagesEs),
   movement_date: isoDateField(true),
+  movement_category: Joi.string().trim().max(80).allow("").optional().messages(messagesEs),
+  fund: Joi.string().trim().allow("").optional().messages(messagesEs),
   source_account: Joi.when("movement_type", {
     is: Joi.valid("Egreso", "Transferencia", "Conversión"),
     then: Joi.string().trim().required().messages(messagesEs),
@@ -233,6 +528,11 @@ export const createTreasuryMovementSchema = Joi.object<CreateTreasuryMovementFor
   source_amount: Joi.when("movement_type", {
     is: Joi.valid("Egreso", "Transferencia", "Conversión"),
     then: requiredPositiveNumber(),
+    otherwise: Joi.any().optional()
+  }),
+  bank_fee_amount: Joi.when("movement_type", {
+    is: Joi.valid("Transferencia", "Conversión"),
+    then: Joi.number().empty("").min(0).optional().messages(messagesEs),
     otherwise: Joi.any().optional()
   }),
   destination_account: Joi.when("movement_type", {
@@ -254,13 +554,31 @@ export const createTreasuryMovementSchema = Joi.object<CreateTreasuryMovementFor
   destination_amount: Joi.when("movement_type", {
     is: Joi.valid("Ingreso", "Saldo Inicial"),
     then: requiredPositiveNumber(),
-    otherwise: Joi.any().optional()
+    otherwise: Joi.when("movement_type", {
+      is: "Conversión",
+      then: optionalPositiveNumber(),
+      otherwise: Joi.any().optional()
+    })
   }),
-  exchange_rate: Joi.when("movement_type", {
-    is: "Conversión",
-    then: optionalPositiveNumber(),
-    otherwise: Joi.any().optional()
-  }),
+  exchange_rate: optionalPositiveNumber(),
+  reference_number: Joi.string().trim().max(80).allow("").optional().messages(messagesEs),
+  notes: Joi.string().trim().max(300).allow("").optional().messages(messagesEs)
+});
+
+export interface ReconcileAccountFormValues {
+  statement_date: string;
+  actual_balance: number | string;
+  adjustment_category: string;
+  exchange_rate: number | string;
+  reference_number: string;
+  notes: string;
+}
+
+export const reconcileAccountSchema = Joi.object<ReconcileAccountFormValues>({
+  statement_date: isoDateField(true),
+  actual_balance: requiredNonNegativeNumber(),
+  adjustment_category: Joi.string().trim().max(80).allow("").optional().messages(messagesEs),
+  exchange_rate: optionalPositiveNumber(),
   reference_number: Joi.string().trim().max(80).allow("").optional().messages(messagesEs),
   notes: Joi.string().trim().max(300).allow("").optional().messages(messagesEs)
 });
@@ -325,10 +643,18 @@ export const createPayrollRunSchema = Joi.object<CreatePayrollRunFormValues>({
 
 export interface PayPayrollRunFormValues {
   treasury_account: string;
+  amount_original: number | string;
+  movement_date: string;
+  exchange_rate: number | string;
+  reference_number: string;
 }
 
 export const payPayrollRunSchema = Joi.object<PayPayrollRunFormValues>({
-  treasury_account: Joi.string().trim().required().messages(messagesEs)
+  treasury_account: Joi.string().trim().required().messages(messagesEs),
+  amount_original: optionalPositiveNumber(),
+  movement_date: isoDateField(true),
+  exchange_rate: optionalPositiveNumber(),
+  reference_number: Joi.string().trim().max(80).allow("").optional().messages(messagesEs)
 });
 
 export interface CreateLaborLiabilityFormValues {
@@ -338,10 +664,23 @@ export interface CreateLaborLiabilityFormValues {
     | "Días Adicionales"
     | "Intereses Prestaciones"
     | "Anticipo"
-    | "Liquidación Final";
+    | "Pago Intereses"
+    | "Pago Vacaciones"
+    | "Pago Utilidades"
+    | "Liquidación Final"
+    | "Ajuste Saldo Inicial";
   movement_date: string;
+  reference_period: string;
+  termination_reason: "Renuncia" | "Despido Justificado" | "Despido Injustificado";
   amount_usd: number | string;
   treasury_account: string;
+  reference_number: string;
+  guarantee_delta_usd: number | string;
+  interest_delta_usd: number | string;
+  advances_delta_usd: number | string;
+  vacation_delta_usd: number | string;
+  profit_sharing_delta_usd: number | string;
+  notes: string;
 }
 
 export const createLaborLiabilitySchema = Joi.object<CreateLaborLiabilityFormValues>({
@@ -352,13 +691,29 @@ export const createLaborLiabilitySchema = Joi.object<CreateLaborLiabilityFormVal
       "Días Adicionales",
       "Intereses Prestaciones",
       "Anticipo",
-      "Liquidación Final"
+      "Pago Intereses",
+      "Pago Vacaciones",
+      "Pago Utilidades",
+      "Liquidación Final",
+      "Ajuste Saldo Inicial"
     )
     .required()
     .messages(messagesEs),
   movement_date: isoDateField(true),
+  reference_period: Joi.string().trim().max(32).allow("").optional().messages(messagesEs),
+  termination_reason: Joi.string()
+    .valid("Renuncia", "Despido Justificado", "Despido Injustificado")
+    .default("Renuncia")
+    .messages(messagesEs),
   amount_usd: optionalPositiveNumber(),
-  treasury_account: Joi.string().trim().allow("").optional()
+  treasury_account: Joi.string().trim().allow("").optional(),
+  reference_number: Joi.string().trim().max(80).allow("").optional().messages(messagesEs),
+  guarantee_delta_usd: Joi.number().empty("").min(0).optional().messages(messagesEs),
+  interest_delta_usd: Joi.number().empty("").min(0).optional().messages(messagesEs),
+  advances_delta_usd: Joi.number().empty("").min(0).optional().messages(messagesEs),
+  vacation_delta_usd: Joi.number().empty("").min(0).optional().messages(messagesEs),
+  profit_sharing_delta_usd: Joi.number().empty("").min(0).optional().messages(messagesEs),
+  notes: Joi.string().trim().max(300).allow("").optional().messages(messagesEs)
 });
 
 // ---------------------------------------------------------------------------
@@ -376,6 +731,8 @@ export interface UpdateSettingsFormValues {
   lottt_annual_interest_rate: number | string;
   auto_sync_bcv_rate: boolean;
   bcv_rate_api_url: string;
+  ai_enabled: boolean;
+  ai_extra_budget_usd: number | string;
 }
 
 export const updateSettingsSchema = Joi.object<UpdateSettingsFormValues>({
@@ -404,7 +761,14 @@ export const updateSettingsSchema = Joi.object<UpdateSettingsFormValues>({
       ...messagesEs,
       "string.uri": "Ingresa una URL válida que comience por http:// o https://.",
       "string.uriCustomScheme": "Ingresa una URL válida que comience por http:// o https://."
-    })
+    }),
+  ai_enabled: Joi.boolean().default(true).messages(messagesEs),
+  ai_extra_budget_usd: Joi.number()
+    .empty("")
+    .min(0)
+    .max(10000)
+    .default(0)
+    .messages(messagesEs)
 });
 
 export interface CreateExchangeRateFormValues {

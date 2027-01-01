@@ -1,0 +1,162 @@
+{
+ "actions": [],
+ "autoname": "field:period_key",
+ "creation": "2027-01-01 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "period_key",
+  "base_tokens_limit",
+  "base_tokens_used",
+  "base_overage_tokens",
+  "advanced_tokens_used",
+  "column_break_usage",
+  "extra_budget_cap_usd",
+  "extra_spend_usd",
+  "estimated_api_cost_usd",
+  "requests_count",
+  "alerts_section",
+  "base_alert_level",
+  "extra_alert_level",
+  "column_break_sync",
+  "sync_status",
+  "last_synced_at",
+  "last_sync_error"
+ ],
+ "fields": [
+  {
+   "fieldname": "period_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Período (YYYY-MM)",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "5000000",
+   "fieldname": "base_tokens_limit",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Cupo Base Mensual (Tokens)",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "base_tokens_used",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Tokens Base Consumidos"
+  },
+  {
+   "default": "0",
+   "fieldname": "base_overage_tokens",
+   "fieldtype": "Int",
+   "label": "Tokens Base Excedentes"
+  },
+  {
+   "default": "0",
+   "fieldname": "advanced_tokens_used",
+   "fieldtype": "Int",
+   "label": "Tokens Análisis Avanzado"
+  },
+  {
+   "fieldname": "column_break_usage",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "extra_budget_cap_usd",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Tope Crédito Adicional (USD)",
+   "precision": "6"
+  },
+  {
+   "default": "0",
+   "fieldname": "extra_spend_usd",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Consumo Adicional Facturable (USD)",
+   "precision": "6"
+  },
+  {
+   "default": "0",
+   "fieldname": "estimated_api_cost_usd",
+   "fieldtype": "Float",
+   "label": "Costo API Estimado Interno (USD)",
+   "precision": "6"
+  },
+  {
+   "default": "0",
+   "fieldname": "requests_count",
+   "fieldtype": "Int",
+   "label": "Solicitudes Totales"
+  },
+  {
+   "fieldname": "alerts_section",
+   "fieldtype": "Section Break",
+   "label": "Alertas y Sincronización con Central"
+  },
+  {
+   "default": "none",
+   "fieldname": "base_alert_level",
+   "fieldtype": "Select",
+   "label": "Alerta Cupo Base",
+   "options": "none\nwarning_80\nexhausted_100"
+  },
+  {
+   "default": "disabled",
+   "fieldname": "extra_alert_level",
+   "fieldtype": "Select",
+   "label": "Alerta Crédito Adicional",
+   "options": "disabled\nnone\nwarning_80\nexhausted_100"
+  },
+  {
+   "fieldname": "column_break_sync",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "pending",
+   "fieldname": "sync_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Estado Sincronización Central",
+   "options": "pending\nsynced\nfailed"
+  },
+  {
+   "fieldname": "last_synced_at",
+   "fieldtype": "Datetime",
+   "label": "Última Sincronización",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_sync_error",
+   "fieldtype": "Small Text",
+   "label": "Último Error de Sincronización",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2027-01-01 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "AI Billing Period",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "period_key",
+ "sort_order": "DESC",
+ "states": []
+}

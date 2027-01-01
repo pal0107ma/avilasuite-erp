@@ -30,6 +30,7 @@
   "expenses",
   "lines_section",
   "lines",
+  "erpnext_journal_entry",
   "amended_from"
  ],
  "fields": [
@@ -190,6 +191,15 @@
    "fieldtype": "Table",
    "label": "Cuotas por Unidad",
    "options": "Monthly Settlement Line",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "erpnext_journal_entry",
+   "fieldtype": "Link",
+   "label": "Asiento Contable ERPNext",
+   "no_copy": 1,
+   "options": "Journal Entry",
    "read_only": 1
   },
   {

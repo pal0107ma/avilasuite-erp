@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Sequence
+from typing import Mapping, Sequence
 
 from condominium_management.services.money import (
     ZERO,
@@ -308,6 +308,19 @@ class WorkerPayrollInput:
 
 
 @dataclass(frozen=True)
+class WorkerPeriodAdjustment:
+    """Novedades puntuales de un trabajador para una corrida de nómina específica."""
+
+    days_worked: Decimal | None = None
+    overtime_hours: Decimal = ZERO
+    holiday_days: Decimal = ZERO
+    bonus_usd: Decimal = ZERO
+    bonus_label: str = "Bono Puntual"
+    deduction_usd: Decimal = ZERO
+    deduction_label: str = "Descuento Puntual"
+
+
+@dataclass(frozen=True)
 class PayrollSlipItemResult:
     concept_code: str
     concept_name: str
@@ -368,8 +381,9 @@ def calculate_worker_payroll_slip(
     as_of_date: date | str,
     exchange_rate_usd_ves: Decimal | str | float,
     params: LotttParams | None = None,
+    adjustment: WorkerPeriodAdjustment | None = None,
 ) -> PayrollSlipResult:
-    """Calcula un recibo de nómina completo para un trabajador."""
+    """Calcula un recibo de nómina completo para un trabajador (con soporte de novedades)."""
     if pay_frequency not in VALID_FREQUENCIES:
         raise ValueError(f"Frecuencia inválida '{pay_frequency}'. Use: {', '.join(VALID_FREQUENCIES)}.")
 
@@ -385,7 +399,21 @@ def calculate_worker_payroll_slip(
         raise ValueError(f"Moneda salarial inválida '{worker.salary_currency}' en {worker.worker_code}.")
 
     period_factor = Decimal("0.5") if pay_frequency == "Quincenal" else Decimal("1")
+    expected_period_days = Decimal("15") if pay_frequency == "Quincenal" else Decimal("30")
     completed_years = compute_completed_service_years(worker.hire_date, as_of_date)
+
+    # Prorrateo por días trabajados si el trabajador ingresó a mitad de período o tuvo ausencias
+    work_ratio = Decimal("1")
+    sal_base_label = "Salario Base"
+    if adjustment and adjustment.days_worked is not None:
+        dw = to_decimal(adjustment.days_worked, "days_worked")
+        if dw < ZERO or dw > expected_period_days:
+            raise ValueError(
+                f"Los días trabajados ({dw}) para {worker.worker_code} deben estar entre 0 y {expected_period_days}."
+            )
+        work_ratio = dw / expected_period_days
+        if dw != expected_period_days:
+            sal_base_label = f"Salario Base ({dw:g}/{expected_period_days:g} días)"
 
     # Salario base mensual en USD y VES
     if worker.salary_currency == "USD":
@@ -395,7 +423,7 @@ def calculate_worker_payroll_slip(
         base_monthly_ves = quantize_money(base_monthly_orig)
         base_monthly_usd = ves_to_usd(base_monthly_ves, rate)
 
-    base_period_orig = quantize_money(base_monthly_orig * period_factor)
+    base_period_orig = quantize_money(base_monthly_orig * period_factor * work_ratio)
     base_orig, base_period_usd, base_period_ves = _convert_pair(
         base_period_orig, worker.salary_currency, rate
     )
@@ -403,7 +431,7 @@ def calculate_worker_payroll_slip(
     items: list[PayrollSlipItemResult] = [
         PayrollSlipItemResult(
             concept_code="SAL_BASE",
-            concept_name="Salario Base",
+            concept_name=sal_base_label,
             concept_type="Asignación",
             currency=worker.salary_currency,
             amount_original=base_orig,
@@ -481,6 +509,84 @@ def calculate_worker_payroll_slip(
             monthly_equiv = amt_usd / period_factor
             monthly_integral_bonuses_usd = quantize_money(monthly_integral_bonuses_usd + monthly_equiv)
 
+    # Novedades puntuales del período (horas extras Art. 118, feriados/domingos Art. 120, bono/descuento puntual)
+    if adjustment:
+        ot_hours = to_decimal(adjustment.overtime_hours or 0, "overtime_hours")
+        if ot_hours < ZERO:
+            raise ValueError(f"Las horas extras no pueden ser negativas ({worker.worker_code}).")
+        if ot_hours > ZERO:
+            ot_raw_usd = (daily_base_usd_exact / Decimal("8")) * Decimal("1.50") * ot_hours
+            ot_orig, ot_usd, ot_ves = _convert_pair(ot_raw_usd, "USD", rate)
+            if ot_usd > ZERO:
+                items.append(
+                    PayrollSlipItemResult(
+                        concept_code="HORAS_EXTRAS",
+                        concept_name=f"Horas Extras Diurnas (+50% · {ot_hours:g}h)",
+                        concept_type="Asignación",
+                        currency="USD",
+                        amount_original=ot_orig,
+                        amount_usd=ot_usd,
+                        amount_ves=ot_ves,
+                        affects_integral_salary=False,
+                    )
+                )
+
+        hol_days = to_decimal(adjustment.holiday_days or 0, "holiday_days")
+        if hol_days < ZERO:
+            raise ValueError(f"Los días feriados trabajados no pueden ser negativos ({worker.worker_code}).")
+        if hol_days > ZERO:
+            hol_raw_usd = daily_base_usd_exact * Decimal("1.50") * hol_days
+            hol_orig, hol_usd, hol_ves = _convert_pair(hol_raw_usd, "USD", rate)
+            if hol_usd > ZERO:
+                items.append(
+                    PayrollSlipItemResult(
+                        concept_code="FERIADO_TRAB",
+                        concept_name=f"Feriado / Domingo Trabajado (+50% · {hol_days:g}d)",
+                        concept_type="Asignación",
+                        currency="USD",
+                        amount_original=hol_orig,
+                        amount_usd=hol_usd,
+                        amount_ves=hol_ves,
+                        affects_integral_salary=False,
+                    )
+                )
+
+        bonus_usd = quantize_money(to_decimal(adjustment.bonus_usd or 0, "bonus_usd"))
+        if bonus_usd < ZERO:
+            raise ValueError(f"El bono puntual no puede ser negativo ({worker.worker_code}).")
+        if bonus_usd > ZERO:
+            b_orig, b_usd, b_ves = _convert_pair(bonus_usd, "USD", rate)
+            items.append(
+                PayrollSlipItemResult(
+                    concept_code="BONO_PUNTUAL",
+                    concept_name=(adjustment.bonus_label or "Bono Puntual").strip() or "Bono Puntual",
+                    concept_type="Asignación",
+                    currency="USD",
+                    amount_original=b_orig,
+                    amount_usd=b_usd,
+                    amount_ves=b_ves,
+                    affects_integral_salary=False,
+                )
+            )
+
+        ded_usd = quantize_money(to_decimal(adjustment.deduction_usd or 0, "deduction_usd"))
+        if ded_usd < ZERO:
+            raise ValueError(f"El descuento puntual no puede ser negativo ({worker.worker_code}).")
+        if ded_usd > ZERO:
+            d_orig, d_usd, d_ves = _convert_pair(ded_usd, "USD", rate)
+            items.append(
+                PayrollSlipItemResult(
+                    concept_code="DESC_PUNTUAL",
+                    concept_name=(adjustment.deduction_label or "Descuento Puntual").strip() or "Descuento Puntual",
+                    concept_type="Deducción",
+                    currency="USD",
+                    amount_original=d_orig,
+                    amount_usd=d_usd,
+                    amount_ves=d_ves,
+                    affects_integral_salary=False,
+                )
+            )
+
     gross_earnings_usd = quantize_money(
         sum((i.amount_usd for i in items if i.concept_type == "Asignación"), ZERO)
     )
@@ -545,12 +651,14 @@ def calculate_payroll_run(
     params: LotttParams | None = None,
     include_employer_contributions_in_expense: bool = True,
     include_provisions_in_expense: bool = False,
+    adjustments_by_worker: Mapping[str, WorkerPeriodAdjustment] | None = None,
 ) -> PayrollRunResult:
     """Ejecuta el cálculo completo de una corrida de nómina para todos los trabajadores."""
     if not workers:
         raise ValueError("Debe haber al menos un trabajador activo para calcular la nómina.")
 
     rate = quantize_rate(to_decimal(exchange_rate_usd_ves, "exchange_rate_usd_ves"))
+    adj_map = adjustments_by_worker or {}
     slips = tuple(
         calculate_worker_payroll_slip(
             worker=w,
@@ -558,6 +666,7 @@ def calculate_payroll_run(
             as_of_date=as_of_date,
             exchange_rate_usd_ves=rate,
             params=params,
+            adjustment=adj_map.get(w.worker_code),
         )
         for w in workers
     )

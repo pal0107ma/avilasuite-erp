@@ -20,6 +20,16 @@ def check_owner_deletable(owner_id: str) -> dict[str, Any]:
     historic_count = int(
         frappe.db.count("Unit Ownership", {"condominium_owner": owner_id, "status": "Histórico"}) or 0
     )
+    custody_count = int(
+        frappe.db.count("Treasury Account", {"custodian_owner": owner_id}) or 0
+    )
+    reports_count = int(
+        frappe.db.count(
+            "Owner Payment Report",
+            {"condominium_owner": owner_id, "status": ["!=", "Borrador"]},
+        )
+        or 0
+    )
 
     if active_count > 0:
         return {
@@ -36,6 +46,26 @@ def check_owner_deletable(owner_id: str) -> dict[str, Any]:
             "can_delete": False,
             "reason": (
                 f"No se puede eliminar porque posee {historic_count} registro(s) en el historial de titularidad (LPH). "
+                "Márcalo como Inactivo para conservar la auditoría."
+            ),
+            "active_links_count": active_count,
+            "historic_links_count": historic_count,
+        }
+    if custody_count > 0:
+        return {
+            "can_delete": False,
+            "reason": (
+                f"No se puede eliminar porque figura como custodio de {custody_count} cuenta(s) de tesorería. "
+                "Reasigna o desvincula la custodia primero."
+            ),
+            "active_links_count": active_count,
+            "historic_links_count": historic_count,
+        }
+    if reports_count > 0:
+        return {
+            "can_delete": False,
+            "reason": (
+                f"No se puede eliminar porque posee {reports_count} reporte(s) de pago registrados. "
                 "Márcalo como Inactivo para conservar la auditoría."
             ),
             "active_links_count": active_count,

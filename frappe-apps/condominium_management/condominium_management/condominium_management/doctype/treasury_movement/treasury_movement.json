@@ -8,14 +8,18 @@
   "header_section",
   "movement_date",
   "movement_type",
+  "movement_category",
   "allow_overdraft",
   "column_break_header",
   "exchange_rate",
+  "amount_usd",
+  "fx_gain_loss_usd",
   "fund",
   "accounts_section",
   "source_account",
   "source_currency",
   "source_amount",
+  "bank_fee_amount",
   "column_break_dest",
   "destination_account",
   "destination_currency",
@@ -23,8 +27,14 @@
   "trace_section",
   "reference_doctype",
   "reference_name",
+  "payroll_slip",
+  "statutory_entity",
   "reference_number",
   "receipt_s3_key",
+  "erpnext_journal_entry",
+  "is_reconciled",
+  "reconciled_at",
+  "reconciled_by",
   "notes",
   "amended_from"
  ],
@@ -52,6 +62,12 @@
    "reqd": 1
   },
   {
+   "fieldname": "movement_category",
+   "fieldtype": "Select",
+   "label": "Categoría Contable (Ingreso / Egreso)",
+   "options": "\nOtros Ingresos\nAlquiler Áreas Comunes\nIntereses Bancarios\nAporte Directo a Fondo\nAjuste / Sobrante de Arqueo\nComisión Bancaria / IGTF\nOtros Gastos Operativos\nAjuste / Faltante de Arqueo"
+  },
+  {
    "default": "0",
    "fieldname": "allow_overdraft",
    "fieldtype": "Check",
@@ -66,6 +82,25 @@
    "fieldtype": "Float",
    "label": "Tasa USD/VES",
    "precision": "6"
+  },
+  {
+   "default": "0",
+   "fieldname": "amount_usd",
+   "fieldtype": "Currency",
+   "label": "Equivalente Aplicado (USD)",
+   "no_copy": 1,
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Diferencial cambiario realizado en USD (>0 ganancia, <0 pérdida) al saldar facturas pactadas en VES.",
+   "fieldname": "fx_gain_loss_usd",
+   "fieldtype": "Currency",
+   "label": "Diferencial Cambiario CxP (USD)",
+   "no_copy": 1,
+   "precision": "2",
+   "read_only": 1
   },
   {
    "fieldname": "fund",
@@ -100,6 +135,14 @@
    "precision": "2"
   },
   {
+   "default": "0",
+   "description": "Comisión bancaria o IGTF (3%) debitada de la cuenta origen en Transferencias o Conversiones.",
+   "fieldname": "bank_fee_amount",
+   "fieldtype": "Currency",
+   "label": "Comisión Bancaria / IGTF",
+   "precision": "2"
+  },
+  {
    "fieldname": "column_break_dest",
    "fieldtype": "Column Break"
   },
@@ -127,7 +170,7 @@
   {
    "fieldname": "trace_section",
    "fieldtype": "Section Break",
-   "label": "Trazabilidad"
+   "label": "Trazabilidad y Conciliación"
   },
   {
    "fieldname": "reference_doctype",
@@ -142,14 +185,64 @@
    "read_only": 1
   },
   {
+   "fieldname": "payroll_slip",
+   "fieldtype": "Link",
+   "label": "Recibo de Nómina (Opcional)",
+   "options": "Condominium Payroll Slip",
+   "read_only": 1
+  },
+  {
+   "fieldname": "statutory_entity",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Ente Parafiscal (Opcional)",
+   "options": "\nIVSS\nRPE\nFAOV\nParafiscales"
+  },
+  {
    "fieldname": "reference_number",
    "fieldtype": "Data",
    "label": "N° Referencia Bancaria"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "receipt_s3_key",
    "fieldtype": "Data",
-   "label": "Clave S3 Comprobante (MinIO)"
+   "label": "Clave S3 Comprobante (MinIO)",
+   "length": 255
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "erpnext_journal_entry",
+   "fieldtype": "Link",
+   "label": "Asiento Contable ERPNext",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "is_reconciled",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Conciliado con Banco / Arqueo",
+   "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "reconciled_at",
+   "fieldtype": "Datetime",
+   "label": "Fecha de Conciliación",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "reconciled_by",
+   "fieldtype": "Data",
+   "label": "Conciliado por",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "notes",
@@ -168,7 +261,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-20 11:30:00.000000",
+ "modified": "2026-12-28 14:45:00.000000",
  "modified_by": "Administrator",
  "module": "Condominium Management",
  "name": "Treasury Movement",

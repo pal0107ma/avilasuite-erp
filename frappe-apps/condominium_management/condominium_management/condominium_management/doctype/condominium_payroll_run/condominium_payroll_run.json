@@ -19,6 +19,7 @@
   "include_employer_contributions_in_expense",
   "include_provisions_in_expense",
   "generated_expense",
+  "erpnext_provisions_je",
   "lines_section",
   "lines",
   "totals_section",
@@ -33,6 +34,7 @@
   "paid_usd",
   "outstanding_pay_usd",
   "payment_status",
+  "adjustments_json",
   "notes",
   "amended_from"
  ],
@@ -126,6 +128,15 @@
    "fieldtype": "Link",
    "label": "Gasto Generado (Condominium Expense)",
    "options": "Condominium Expense",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "erpnext_provisions_je",
+   "fieldtype": "Link",
+   "label": "Asiento Provisiones ERPNext",
+   "no_copy": 1,
+   "options": "Journal Entry",
    "read_only": 1
   },
   {
@@ -230,6 +241,12 @@
    "label": "Estado de Pago",
    "options": "Pendiente\nParcial\nPagado\nAnulado",
    "read_only": 1
+  },
+  {
+   "fieldname": "adjustments_json",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Novedades por Trabajador (JSON)"
   },
   {
    "fieldname": "notes",

@@ -4,10 +4,11 @@ USER root
 
 COPY gateway/config.yaml /usr/local/apisix/conf/config.yaml
 COPY gateway/plugins/condo-site-resolver.lua /usr/local/apisix/apisix/plugins/condo-site-resolver.lua
+COPY gateway/plugins/keycloak-token-exchange.lua /usr/local/apisix/apisix/plugins/keycloak-token-exchange.lua
 COPY gateway/entrypoint.sh /usr/local/apisix/entrypoint.sh
 
 RUN chmod +x /usr/local/apisix/entrypoint.sh \
-    && chown -R apisix:apisix /usr/local/apisix/conf /usr/local/apisix/apisix/plugins/condo-site-resolver.lua /usr/local/apisix/entrypoint.sh
+    && chown -R apisix:apisix /usr/local/apisix/conf /usr/local/apisix/apisix/plugins/condo-site-resolver.lua /usr/local/apisix/apisix/plugins/keycloak-token-exchange.lua /usr/local/apisix/entrypoint.sh
 
 USER apisix
 

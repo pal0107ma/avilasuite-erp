@@ -1,16 +1,16 @@
 import Joi from "joi";
 
-// Cédula venezolana natural: V o E + guion + 6 a 9 dígitos sin cero delante (ej. V-32145380, E-81234567)
-export const CEDULA_REGEX = /^[VvEe]-[1-9][0-9]{5,8}$/;
+// Cédula venezolana natural sin guion: V o E + 6 a 9 dígitos sin cero delante (ej. V32145380, E81234567)
+export const CEDULA_REGEX = /^[VE][1-9][0-9]{5,8}$/;
 
 // RIF jurídico venezolano: J o G + guion + 8 a 9 dígitos sin cero delante + dígito verificador (ej. J-12345678-9)
 export const JURIDICAL_RIF_REGEX = /^[JjGg]-[1-9][0-9]{7,8}-[0-9]$/;
 
-// Propietario: persona natural (cédula V/E) o persona jurídica (RIF J/G)
-export const OWNER_DOCUMENT_REGEX = /^(?:[VvEe]-[1-9][0-9]{5,8}|[JjGg]-[1-9][0-9]{7,8}-[0-9])$/;
+// Propietario (sin guiones, MAYÚSCULAS): natural (V/E + 6-9 dígitos sin cero inicial) o jurídico/gobierno (J/G + 9-10 dígitos, admite ceros delante)
+export const OWNER_DOCUMENT_REGEX = /^(?:[VE][1-9][0-9]{5,8}|[JG][0-9]{9,10})$/;
 
-// RIF de condominio (J/G/V/E con dígito verificador opcional, sin cero delante)
-export const CONDO_RIF_REGEX = /^[JGVEjgve]-[1-9][0-9]{6,8}(-[0-9])?$/;
+// RIF de condominio (J/G/V/E con dígito verificador opcional, admite ceros iniciales como J-00345678-8)
+export const CONDO_RIF_REGEX = /^[JGVEjgve]-[0-9]{7,9}(-[0-9])?$/;
 
 // Teléfono venezolano local (0412-1234567, 0212-5551234) o internacional E.164 (+584121234567)
 export const PHONE_REGEX = /^(?:\+[1-9][0-9]{7,14}|0[1-9][0-9]{2}-?[0-9]{7})$/;
@@ -42,12 +42,18 @@ export const cedulaField = () =>
   Joi.string()
     .trim()
     .uppercase()
-    .pattern(CEDULA_REGEX)
     .required()
+    .custom((value: string, helpers) => {
+      const cleaned = value.replace(/[\s-]+/g, "");
+      if (!CEDULA_REGEX.test(cleaned)) {
+        return helpers.error("string.pattern.base");
+      }
+      return cleaned;
+    })
     .messages({
       ...messagesEs,
       "string.pattern.base":
-        "Formato inválido. Use V o E seguido de 6 a 9 dígitos sin ceros delante (ej. V-32145380, E-81234567)."
+        "Formato inválido. Use V o E seguido de 6 a 9 dígitos sin ceros delante ni guion (ej. V32145380, E81234567)."
     });
 
 export const ownerDocumentField = () =>
@@ -59,7 +65,7 @@ export const ownerDocumentField = () =>
     .messages({
       ...messagesEs,
       "string.pattern.base":
-        "Use cédula sin ceros delante (ej. V-32145380, E-81234567) o RIF jurídico (ej. J-12345678-9)."
+        "Sin guiones: V/E + 6 a 9 dígitos sin cero inicial (ej. V32145380) o J/G + 9 a 10 dígitos (ej. J000123456, G2000123450)."
     });
 
 export const optionalCondoRifField = () =>

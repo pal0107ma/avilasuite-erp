@@ -63,6 +63,7 @@ def check_unit_deletable(unit_id: str) -> dict[str, Any]:
     checks = [
         ("Condominium Notice", {"unit": unit_id}, "avisos de cobro emitidos"),
         ("Condominium Payment", {"unit": unit_id}, "pagos registrados"),
+        ("Owner Payment Report", {"unit": unit_id}, "reportes de pago de propietarios"),
         ("Monthly Settlement Line", {"unit": unit_id}, "cierres mensuales asociados"),
         ("Condominium Expense", {"target_unit": unit_id}, "gastos exclusivos asociados"),
         ("Ownership History", {"unit": unit_id}, "traspasos registrados en historial LPH"),
@@ -132,6 +133,25 @@ class CondominiumUnit(Document):
         """Traspasa la titularidad cerrando vínculos activos en Unit Ownership y creando los nuevos (LPH)."""
         if not new_owners:
             frappe.throw("Debe indicar al menos un nuevo propietario para el traspaso.")
+
+        # Bloquear traspaso si existen reportes de pago pendientes de validación para esta unidad
+        pending_reports = frappe.get_all(
+            "Owner Payment Report",
+            filters={"status": "Pendiente"},
+            fields=["name", "unit", "target_units_json"],
+        )
+        blocking_reports = [
+            r["name"]
+            for r in pending_reports
+            if r.get("unit") == self.name
+            or (self.name and self.name in str(r.get("target_units_json") or ""))
+        ]
+        if blocking_reports:
+            frappe.throw(
+                f"No se puede traspasar la unidad {self.unit_code} porque tiene "
+                f"{len(blocking_reports)} reporte(s) de pago pendientes de validación "
+                f"({', '.join(blocking_reports[:3])}). Apruébalos o recházalos primero."
+            )
 
         resolved_date = transfer_date or nowdate()
         cutoff_usd = float(quantize_money(self.current_balance_usd or 0))

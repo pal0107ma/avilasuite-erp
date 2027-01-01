@@ -5,6 +5,11 @@ import json
 import frappe
 from frappe.model.document import Document
 
+from condominium_management.services.erpnext_accounting import (
+    assert_accounting_period_open,
+    cancel_linked_journal_entry,
+    post_opening_balance_batch_journal_entry,
+)
 from condominium_management.services.money import (
     ZERO,
     quantize_money,
@@ -20,6 +25,7 @@ class OpeningBalanceBatch(Document):
         self.batch_key = (self.batch_key or "").strip().upper()
         if not self.batch_key:
             frappe.throw("batch_key es obligatorio.")
+        assert_accounting_period_open(self.cutoff_date, f"el lote de apertura {self.batch_key}")
 
         rate = to_decimal(self.exchange_rate_usd_ves, "exchange_rate_usd_ves")
         if rate <= 0:
@@ -235,7 +241,11 @@ class OpeningBalanceBatch(Document):
                     float(quantize_money(prev_credit + credit_usd)),
                 )
 
+        # 4. Contabilizar CxC iniciales, Saldos a Favor y Fondos en ERPNext contra 3.1.02
+        post_opening_balance_batch_journal_entry(self, fund_name_to_id=fund_name_to_id)
+
     def before_cancel(self) -> None:
+        assert_accounting_period_open(self.cutoff_date, f"el lote de apertura {self.name}")
         payload = json.loads(self.payload_json)
 
         # 1. Verificar que ningún aviso de apertura haya recibido pagos
@@ -317,3 +327,10 @@ class OpeningBalanceBatch(Document):
         )
         for tm_name in tms:
             frappe.get_doc("Treasury Movement", tm_name).cancel()
+
+        # 5. Cancelar asiento contable de apertura (CxC / Saldos a Favor / Fondos)
+        cancel_linked_journal_entry(
+            "Opening Balance Batch",
+            self.name,
+            getattr(self, "erpnext_journal_entry", None),
+        )

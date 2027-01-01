@@ -15,6 +15,11 @@ class ExchangeRateSnapshot(Document):
             frappe.throw("La tasa de cambio USD/VES debe ser mayor a cero.")
         self.rate = float(quantize_rate(rate_dec))
 
+    def after_insert(self) -> None:
+        from condominium_management.services.erpnext_accounting import sync_currency_exchange_to_erpnext
+
+        sync_currency_exchange_to_erpnext(self.rate_date, self.rate)
+
 
 def get_latest_exchange_rate(as_of_date: str | None = None) -> dict | None:
     """Devuelve la tasa USD->VES más reciente registrada hasta as_of_date."""

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { joiResolver } from "@hookform/resolvers/joi";
 import {
+  Alert,
   Box,
   Button,
   Chip,
   CircularProgress,
   Divider,
   FormControlLabel,
+  LinearProgress,
   MenuItem,
   Paper,
   Stack,
@@ -26,21 +28,42 @@ import SyncIcon from "@mui/icons-material/Sync";
 import { condoApi } from "../api/condoApi";
 import { useNotify } from "../components/NotificationContext";
 import { useCondo } from "../context/CondoContext";
+import { useCondoDiscovery } from "../context/CondoDiscoveryContext";
 import {
   createExchangeRateSchema,
   updateSettingsSchema,
   type CreateExchangeRateFormValues,
   type UpdateSettingsFormValues
 } from "../schemas/condoSchemas";
-import type { ExchangeRateItem } from "../types/condo";
+import type {
+  AiBillingSummaryResponse,
+  AiStatusResponse,
+  ExchangeRateItem
+} from "../types/condo";
 import { todayIso } from "../utils/formatters";
+
+function formatCompactTokens(value: number): string {
+  const n = Math.max(0, Math.round(value || 0));
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
+
+function formatUsd(value: number): string {
+  return `$${Number(value || 0).toFixed(2)}`;
+}
 
 export function SettingsPage() {
   const { notify } = useNotify();
-  const { refresh: refreshCondo } = useCondo();
+  const { refresh: refreshCondo, refreshAiStatus } = useCondo();
+  const { condominium: discovered } = useCondoDiscovery();
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [rates, setRates] = useState<ExchangeRateItem[]>([]);
   const [syncingBcv, setSyncingBcv] = useState(false);
+  const [aiStatusInfo, setAiStatusInfo] = useState<AiStatusResponse | null>(null);
+  const [aiBillingSummary, setAiBillingSummary] = useState<AiBillingSummaryResponse | null>(null);
+  const [selectedAiPeriod, setSelectedAiPeriod] = useState<string>("");
+  const [loadingAiBilling, setLoadingAiBilling] = useState(false);
   const [effectiveBcvUrl, setEffectiveBcvUrl] = useState(
     "https://ve.dolarapi.com/v1/dolares/oficial"
   );
@@ -60,7 +83,9 @@ export function SettingsPage() {
       lottt_profit_sharing_days: 30,
       lottt_annual_interest_rate: 0,
       auto_sync_bcv_rate: true,
-      bcv_rate_api_url: ""
+      bcv_rate_api_url: "",
+      ai_enabled: true,
+      ai_extra_budget_usd: 0
     }
   });
 
@@ -78,8 +103,8 @@ export function SettingsPage() {
   const loadData = useCallback(async () => {
     const [s, r] = await Promise.all([condoApi.getSettings(), condoApi.listExchangeRates()]);
     settingsForm.reset({
-      condominium_name: s.condominium_name || "",
-      rif: s.rif || "",
+      condominium_name: s.condominium_name || discovered?.name || "",
+      rif: s.rif || discovered?.rif || "",
       email_sender: s.email_sender || "",
       reserve_fund_percent: s.reserve_fund_percent ?? 10,
       cutoff_day: s.cutoff_day ?? 25,
@@ -88,8 +113,11 @@ export function SettingsPage() {
       lottt_annual_interest_rate: s.lottt_annual_interest_rate ?? 0,
       auto_sync_bcv_rate:
         s.auto_sync_bcv_rate === undefined ? true : Boolean(Number(s.auto_sync_bcv_rate)),
-      bcv_rate_api_url: s.bcv_rate_api_url || ""
+      bcv_rate_api_url: s.bcv_rate_api_url || "",
+      ai_enabled: s.ai_enabled === undefined ? true : Boolean(Number(s.ai_enabled)),
+      ai_extra_budget_usd: s.ai_extra_budget_usd ?? s.ai_status?.extra_budget_cap_usd ?? 0
     });
+    setAiStatusInfo(s.ai_status || null);
     setEffectiveBcvUrl(
       s.effective_bcv_rate_api_url || "https://ve.dolarapi.com/v1/dolares/oficial"
     );
@@ -97,7 +125,29 @@ export function SettingsPage() {
     setLastSyncStatus(s.bcv_last_sync_status || "");
     setSettingsLoaded(true);
     setRates(r.items);
-  }, [settingsForm]);
+    try {
+      const summary = await condoApi.getAiBillingSummary(selectedAiPeriod || undefined, 25);
+      setAiBillingSummary(summary);
+      if (!selectedAiPeriod && summary.current?.period_key) {
+        setSelectedAiPeriod(summary.current.period_key);
+      }
+    } catch {
+      setAiBillingSummary(null);
+    }
+  }, [settingsForm, discovered?.name, discovered?.rif, selectedAiPeriod]);
+
+  const onChangeAiBillingPeriod = async (nextPeriod: string) => {
+    setSelectedAiPeriod(nextPeriod);
+    setLoadingAiBilling(true);
+    try {
+      const summary = await condoApi.getAiBillingSummary(nextPeriod, 25);
+      setAiBillingSummary(summary);
+    } catch {
+      notify("No se pudo cargar el detalle mensual de IA.", "warning");
+    } finally {
+      setLoadingAiBilling(false);
+    }
+  };
 
   useEffect(() => {
     void loadData();
@@ -114,10 +164,12 @@ export function SettingsPage() {
       lottt_profit_sharing_days: Number(values.lottt_profit_sharing_days),
       lottt_annual_interest_rate: Number(values.lottt_annual_interest_rate),
       auto_sync_bcv_rate: values.auto_sync_bcv_rate ? 1 : 0,
-      bcv_rate_api_url: values.bcv_rate_api_url.trim()
+      bcv_rate_api_url: values.bcv_rate_api_url.trim(),
+      ai_enabled: values.ai_enabled ? 1 : 0,
+      ai_extra_budget_usd: Number(values.ai_extra_budget_usd || 0)
     });
     notify("Parámetros del condominio actualizados.", "success");
-    await Promise.all([loadData(), refreshCondo()]);
+    await Promise.all([loadData(), refreshCondo(), refreshAiStatus()]);
   };
 
   const onSyncBcvNow = async () => {
@@ -159,7 +211,23 @@ export function SettingsPage() {
 
       {settingsLoaded && (
         <Paper variant="outlined" sx={{ p: 3, borderColor: "#E1E8EC" }}>
-          <form onSubmit={(e) => void settingsForm.handleSubmit(onSaveSettings)(e)} noValidate>
+          <form
+            onSubmit={(e) =>
+              void settingsForm.handleSubmit(onSaveSettings, (errors) => {
+                const firstKey = Object.keys(errors)[0];
+                const firstMsg = firstKey
+                  ? (errors as Record<string, { message?: string }>)[firstKey]?.message
+                  : undefined;
+                notify(
+                  firstMsg
+                    ? `No se pudo guardar: ${firstMsg} (revisa los campos arriba).`
+                    : "Revisa los campos obligatorios del formulario antes de guardar.",
+                  "warning"
+                );
+              })(e)
+            }
+            noValidate
+          >
             <Stack spacing={2.5}>
               <Typography variant="subtitle1" fontWeight={700}>
                 Parámetros Generales y LOTTT
@@ -332,6 +400,155 @@ export function SettingsPage() {
                   </Stack>
                 )}
               </Stack>
+              <Divider />
+              <Stack spacing={1.5}>
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                  <Typography variant="subtitle2" fontWeight={700}>
+                    Asistente de Inteligencia Artificial y Presupuesto Mensual
+                  </Typography>
+                  {aiStatusInfo && (
+                    <Chip
+                      size="small"
+                      color={
+                        !aiStatusInfo.configured
+                          ? "warning"
+                          : aiStatusInfo.base_alert_level === "exhausted_100"
+                            ? "error"
+                            : aiStatusInfo.base_alert_level === "warning_80"
+                              ? "warning"
+                              : "success"
+                      }
+                      variant="outlined"
+                      label={
+                        aiStatusInfo.configured
+                          ? `Cupo base ${aiStatusInfo.period_key}: ${formatCompactTokens(aiStatusInfo.base_tokens_used)} / ${formatCompactTokens(aiStatusInfo.base_tokens_limit)} tokens`
+                          : "Servicio IA no configurado en servidor"
+                      }
+                    />
+                  )}
+                </Stack>
+                <Controller
+                  name="ai_enabled"
+                  control={settingsForm.control}
+                  render={({ field }) => (
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          checked={Boolean(field.value)}
+                          onChange={(e) => field.onChange(e.target.checked)}
+                        />
+                      }
+                      label="Habilitar Copiloto IA y asistencia en gastos, cobranza, asientos y reportes"
+                    />
+                  )}
+                />
+                {aiStatusInfo && (
+                  <Stack spacing={1.25} sx={{ p: 2, borderRadius: 2, bgcolor: "#F8FAFB", border: "1px solid #E1E8EC" }}>
+                    <Box>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
+                        <Typography variant="caption" fontWeight={700} color="text.secondary">
+                          Cupo base mensual incluido ({aiStatusInfo.period_key})
+                        </Typography>
+                        <Typography variant="caption" fontWeight={700}>
+                          {formatCompactTokens(aiStatusInfo.base_tokens_used)} /{" "}
+                          {formatCompactTokens(aiStatusInfo.base_tokens_limit)} tokens (
+                          {aiStatusInfo.base_usage_percent.toFixed(1)}%)
+                        </Typography>
+                      </Stack>
+                      <LinearProgress
+                        variant="determinate"
+                        value={Math.min(100, aiStatusInfo.base_usage_percent)}
+                        color={
+                          aiStatusInfo.base_alert_level === "exhausted_100"
+                            ? "error"
+                            : aiStatusInfo.base_alert_level === "warning_80"
+                              ? "warning"
+                              : "primary"
+                        }
+                        sx={{ height: 8, borderRadius: 4 }}
+                      />
+                      <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
+                        Incluido en la mensualidad del condominio. Se reinicia automáticamente el día 1 de cada mes.
+                      </Typography>
+                    </Box>
+
+                    {aiStatusInfo.extra_budget_cap_usd > 0 && (
+                      <Box>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
+                          <Typography variant="caption" fontWeight={700} color="text.secondary">
+                            Consumo adicional postpago ({aiStatusInfo.period_key})
+                          </Typography>
+                          <Typography variant="caption" fontWeight={700}>
+                            {formatUsd(aiStatusInfo.extra_spend_usd)} /{" "}
+                            {formatUsd(aiStatusInfo.extra_budget_cap_usd)} USD (
+                            {aiStatusInfo.extra_usage_percent.toFixed(1)}%)
+                          </Typography>
+                        </Stack>
+                        <LinearProgress
+                          variant="determinate"
+                          value={Math.min(100, aiStatusInfo.extra_usage_percent)}
+                          color={
+                            aiStatusInfo.extra_alert_level === "exhausted_100"
+                              ? "error"
+                              : aiStatusInfo.extra_alert_level === "warning_80"
+                                ? "warning"
+                                : "secondary"
+                          }
+                          sx={{ height: 8, borderRadius: 4 }}
+                        />
+                        <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
+                          Estimado adicional del mes: {formatUsd(aiStatusInfo.extra_spend_usd)} + IVA (
+                          {Math.round(aiStatusInfo.iva_rate * 100)}%):{" "}
+                          {formatUsd(aiStatusInfo.estimated_extra_iva_usd)} ={" "}
+                          <strong>{formatUsd(aiStatusInfo.estimated_extra_total_usd)} USD</strong>.
+                        </Typography>
+                      </Box>
+                    )}
+
+                    {aiStatusInfo.base_alert_level === "warning_80" && (
+                      <Alert severity="warning" sx={{ py: 0.25, fontSize: 12.5 }}>
+                        Has consumido más del 80% del cupo base incluido este mes.
+                      </Alert>
+                    )}
+                    {aiStatusInfo.base_alert_level === "exhausted_100" &&
+                      !aiStatusInfo.can_use_extra_budget && (
+                        <Alert severity="error" sx={{ py: 0.25, fontSize: 12.5 }}>
+                          Cupo base mensual agotado y tope adicional en {formatUsd(aiStatusInfo.extra_budget_cap_usd)}.
+                          Amplía tu tope de crédito adicional USD para continuar usando IA este mes.
+                        </Alert>
+                      )}
+                    {aiStatusInfo.extra_alert_level === "warning_80" && (
+                      <Alert severity="warning" sx={{ py: 0.25, fontSize: 12.5 }}>
+                        El consumo adicional de IA superó el 80% de tu tope mensual configurado.
+                      </Alert>
+                    )}
+                    {aiStatusInfo.extra_alert_level === "exhausted_100" && (
+                      <Alert severity="warning" sx={{ py: 0.25, fontSize: 12.5 }}>
+                        Alcanzaste tu tope de crédito adicional USD. No se generarán cargos extra hasta que lo amplíes.
+                      </Alert>
+                    )}
+                  </Stack>
+                )}
+                <Controller
+                  name="ai_extra_budget_usd"
+                  control={settingsForm.control}
+                  render={({ field, fieldState }) => (
+                    <TextField
+                      {...field}
+                      label="Tope Mensual de Crédito Adicional IA (USD, sin IVA)"
+                      type="number"
+                      inputProps={{ min: 0, max: 10000, step: "0.50" }}
+                      size="small"
+                      sx={{ maxWidth: 380 }}
+                      error={Boolean(fieldState.error)}
+                      helperText={
+                        fieldState.error?.message ||
+                        "Solo se utiliza en análisis avanzados o si superas tus 5M tokens incluidos. En $0.00 nunca tendrás cargos adicionales."
+                      }
+                    />
+                  )}
+                />
+              </Stack>
               <Box>
                 <Button
                   type="submit"
@@ -344,6 +561,127 @@ export function SettingsPage() {
               </Box>
             </Stack>
           </form>
+        </Paper>
+      )}
+
+      {aiBillingSummary && (
+        <Paper variant="outlined" sx={{ p: 3, borderColor: "#E1E8EC" }}>
+          <Stack spacing={2}>
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              justifyContent="space-between"
+              alignItems={{ xs: "flex-start", sm: "center" }}
+              spacing={1.5}
+            >
+              <Box>
+                <Typography variant="subtitle1" fontWeight={700}>
+                  Estado de Cuenta Mensual de IA (Por Condominio)
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Detalle de cupo base incluido y consumo adicional en USD (facturado al cierre del mes + IVA).
+                </Typography>
+              </Box>
+              <TextField
+                select
+                size="small"
+                label="Período"
+                value={selectedAiPeriod || aiBillingSummary.current.period_key}
+                onChange={(e) => void onChangeAiBillingPeriod(e.target.value)}
+                sx={{ minWidth: 160 }}
+              >
+                {aiBillingSummary.periods.map((p) => (
+                  <MenuItem key={p.period_key} value={p.period_key}>
+                    {p.period_key}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Stack>
+
+            {loadingAiBilling ? (
+              <Box sx={{ py: 2, display: "flex", justifyContent: "center" }}>
+                <CircularProgress size={22} />
+              </Box>
+            ) : (
+              <>
+                <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
+                  <Paper variant="outlined" sx={{ p: 1.5, flex: 1, borderColor: "#E1E8EC" }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Cupo Base Incluido Usado
+                    </Typography>
+                    <Typography variant="h6" fontWeight={700}>
+                      {formatCompactTokens(aiBillingSummary.current.base_tokens_used)} /{" "}
+                      {formatCompactTokens(aiBillingSummary.current.base_tokens_limit)}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {aiBillingSummary.current.requests_count} solicitudes registradas
+                    </Typography>
+                  </Paper>
+                  <Paper variant="outlined" sx={{ p: 1.5, flex: 1, borderColor: "#E1E8EC" }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Consumo Adicional (sin IVA)
+                    </Typography>
+                    <Typography variant="h6" fontWeight={700}>
+                      {formatUsd(aiBillingSummary.current.extra_spend_usd)} USD
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Tope configurado: {formatUsd(aiBillingSummary.current.extra_budget_cap_usd)} USD
+                    </Typography>
+                  </Paper>
+                  <Paper variant="outlined" sx={{ p: 1.5, flex: 1, borderColor: "#E1E8EC" }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Total Adicional Estimado (con IVA {Math.round(aiBillingSummary.current.iva_rate * 100)}%)
+                    </Typography>
+                    <Typography variant="h6" fontWeight={700} color="primary.main">
+                      {formatUsd(aiBillingSummary.current.estimated_extra_total_usd)} USD
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      IVA estimado: {formatUsd(aiBillingSummary.current.estimated_extra_iva_usd)} USD
+                    </Typography>
+                  </Paper>
+                </Stack>
+
+                <Box>
+                  <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
+                    Actividad reciente del período
+                  </Typography>
+                  {aiBillingSummary.activity.length === 0 ? (
+                    <Typography variant="body2" color="text.secondary">
+                      Sin actividad de IA registrada en este período.
+                    </Typography>
+                  ) : (
+                    <Table size="small">
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Fecha</TableCell>
+                          <TableCell>Usuario</TableCell>
+                          <TableCell>Operación</TableCell>
+                          <TableCell align="right">Cupo base</TableCell>
+                          <TableCell align="right">Crédito adicional (USD)</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {aiBillingSummary.activity.map((ev) => (
+                          <TableRow key={ev.id}>
+                            <TableCell>{ev.timestamp ? ev.timestamp.slice(0, 16) : "—"}</TableCell>
+                            <TableCell>{ev.user || "—"}</TableCell>
+                            <TableCell>{ev.action_label}</TableCell>
+                            <TableCell align="right">
+                              {ev.base_tokens_charged > 0
+                                ? `${formatCompactTokens(ev.base_tokens_charged)} tokens`
+                                : "—"}
+                            </TableCell>
+                            <TableCell align="right">
+                              {ev.extra_usd > 0 ? `$${ev.extra_usd.toFixed(4)}` : "$0.00"}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </Box>
+              </>
+            )}
+          </Stack>
         </Paper>
       )}
 

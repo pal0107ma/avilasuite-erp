@@ -1,0 +1,209 @@
+{
+ "actions": [],
+ "autoname": "REC-EXP-.#####",
+ "creation": "2026-12-26 16:20:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "template_section",
+  "template_name",
+  "status",
+  "expense_type",
+  "allocation_basis",
+  "target_tower",
+  "target_unit",
+  "apply_reserve_fund",
+  "column_break_tpl",
+  "category",
+  "supplier_name",
+  "description",
+  "defaults_section",
+  "original_currency",
+  "default_amount",
+  "is_variable_amount",
+  "default_day_of_month",
+  "column_break_def",
+  "fund",
+  "charge_to_fund",
+  "exclude_from_settlement",
+  "default_payment_mode",
+  "default_treasury_account"
+ ],
+ "fields": [
+  {
+   "fieldname": "template_section",
+   "fieldtype": "Section Break",
+   "label": "Plantilla de Gasto Recurrente"
+  },
+  {
+   "fieldname": "template_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nombre de la Plantilla",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "Activo",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Estado",
+   "options": "Activo\nInactivo",
+   "reqd": 1
+  },
+  {
+   "default": "Común",
+   "fieldname": "expense_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Tipo de Gasto",
+   "options": "Común\nExclusivo\nExtraordinario",
+   "reqd": 1
+  },
+  {
+   "default": "Alícuota",
+   "fieldname": "allocation_basis",
+   "fieldtype": "Select",
+   "label": "Criterio de Prorrateo",
+   "options": "Alícuota\nPartes Iguales\nPor Torre (Alícuota)\nPor Torre (Partes Iguales)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "target_tower",
+   "fieldtype": "Data",
+   "label": "Torre / Bloque Objetivo"
+  },
+  {
+   "fieldname": "target_unit",
+   "fieldtype": "Link",
+   "label": "Unidad Exclusiva",
+   "options": "Condominium Unit"
+  },
+  {
+   "default": "1",
+   "fieldname": "apply_reserve_fund",
+   "fieldtype": "Check",
+   "label": "Aplica Fondo de Reserva"
+  },
+  {
+   "fieldname": "column_break_tpl",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Servicios",
+   "fieldname": "category",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Categoría",
+   "reqd": 1
+  },
+  {
+   "fieldname": "supplier_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Proveedor",
+   "reqd": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Descripción",
+   "reqd": 1
+  },
+  {
+   "fieldname": "defaults_section",
+   "fieldtype": "Section Break",
+   "label": "Valores Sugeridos por Período"
+  },
+  {
+   "default": "USD",
+   "fieldname": "original_currency",
+   "fieldtype": "Select",
+   "label": "Moneda",
+   "options": "USD\nVES",
+   "reqd": 1
+  },
+  {
+   "fieldname": "default_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Monto Referencial",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_variable_amount",
+   "fieldtype": "Check",
+   "label": "Monto Variable (revisar cada mes)"
+  },
+  {
+   "default": "1",
+   "fieldname": "default_day_of_month",
+   "fieldtype": "Int",
+   "label": "Día del Mes (1-28)"
+  },
+  {
+   "fieldname": "column_break_def",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fund",
+   "fieldtype": "Link",
+   "label": "Fondo Asociado (Opcional)",
+   "options": "Condominium Fund"
+  },
+  {
+   "default": "0",
+   "fieldname": "charge_to_fund",
+   "fieldtype": "Check",
+   "label": "Con Cargo al Fondo"
+  },
+  {
+   "default": "0",
+   "fieldname": "exclude_from_settlement",
+   "fieldtype": "Check",
+   "label": "Excluir del Recibo Mensual"
+  },
+  {
+   "default": "Por Pagar",
+   "fieldname": "default_payment_mode",
+   "fieldtype": "Select",
+   "label": "Condición de Pago Sugerida",
+   "options": "Por Pagar\nPagado",
+   "reqd": 1
+  },
+  {
+   "fieldname": "default_treasury_account",
+   "fieldtype": "Link",
+   "label": "Cuenta de Tesorería Sugerida",
+   "options": "Treasury Account"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-26 16:20:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Recurring Expense Template",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "show_title_field_in_link": 1,
+ "sort_field": "template_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "template_name"
+}

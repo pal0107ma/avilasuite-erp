@@ -497,3 +497,226 @@ def report_to_workbook_sheets(report_type: str, data: dict[str, Any]) -> list[Wo
         return sheets
 
     raise ValueError(f"Tipo de reporte no soportado para exportación: {report_type}")
+
+
+def accounting_report_to_workbook_sheets(report_type: str, data: dict[str, Any]) -> list[WorkbookSheet]:
+    """Convierte reportes contables ERPNext GL en WorkbookSheet para exportación CSV/XLSX."""
+    if report_type == "trial_balance":
+        tb = data.get("trial_balance") or data
+        rows = [
+            (
+                r.get("account_number") or "",
+                r.get("account_name") or r.get("account") or "",
+                r.get("account_currency") or "USD",
+                r.get("opening_debit_usd", 0),
+                r.get("opening_credit_usd", 0),
+                r.get("period_debit_usd", 0),
+                r.get("period_credit_usd", 0),
+                r.get("closing_debit_usd", 0),
+                r.get("closing_credit_usd", 0),
+                r.get("balance_account_currency", 0) if r.get("account_currency") == "VES" else "",
+            )
+            for r in (tb.get("rows") or [])
+        ]
+        tots = tb.get("totals") or {}
+        rows.append(
+            (
+                "",
+                "TOTALES",
+                "USD",
+                tots.get("opening_debit_usd", 0),
+                tots.get("opening_credit_usd", 0),
+                tots.get("period_debit_usd", 0),
+                tots.get("period_credit_usd", 0),
+                tots.get("closing_debit_usd", 0),
+                tots.get("closing_credit_usd", 0),
+                "",
+            )
+        )
+        return [
+            WorkbookSheet(
+                name="Balance Comprobacion",
+                columns=(
+                    "Código",
+                    "Cuenta",
+                    "Moneda",
+                    "Apertura Debe USD",
+                    "Apertura Haber USD",
+                    "Período Debe USD",
+                    "Período Haber USD",
+                    "Saldo Deudor USD",
+                    "Saldo Acreedor USD",
+                    "Saldo Nativo VES",
+                ),
+                rows=tuple(rows),
+            )
+        ]
+
+    if report_type == "balance_sheet":
+        bs = data.get("balance_sheet") or data
+        tots = bs.get("totals") or {}
+        rows: list[tuple[Any, ...]] = []
+        for a in bs.get("assets") or []:
+            rows.append(
+                (
+                    "Activo",
+                    a.get("account_number") or "",
+                    a.get("account_name") or a.get("account") or "",
+                    a.get("account_currency") or "USD",
+                    a.get("balance_usd", 0),
+                    a.get("balance_account_currency", 0) if a.get("account_currency") == "VES" else "",
+                )
+            )
+        rows.append(("Activo", "", "TOTAL ACTIVO", "USD", tots.get("assets_usd", 0), ""))
+        for l in bs.get("liabilities") or []:
+            rows.append(
+                (
+                    "Pasivo",
+                    l.get("account_number") or "",
+                    l.get("account_name") or l.get("account") or "",
+                    l.get("account_currency") or "USD",
+                    l.get("balance_usd", 0),
+                    "",
+                )
+            )
+        rows.append(("Pasivo", "", "TOTAL PASIVO", "USD", tots.get("liabilities_usd", 0), ""))
+        for eq in bs.get("equity") or []:
+            rows.append(
+                (
+                    "Patrimonio y Fondos",
+                    eq.get("account_number") or "",
+                    eq.get("account_name") or eq.get("account") or "",
+                    eq.get("account_currency") or "USD",
+                    eq.get("balance_usd", 0),
+                    "",
+                )
+            )
+        rows.append(("Patrimonio y Fondos", "", "Resultado Acumulado del Ejercicio", "USD", bs.get("current_result_usd", 0), ""))
+        rows.append(("Patrimonio y Fondos", "", "TOTAL PASIVO + PATRIMONIO", "USD", tots.get("liabilities_and_equity_usd", 0), ""))
+        return [
+            WorkbookSheet(
+                name="Balance General",
+                columns=("Sección", "Código", "Cuenta", "Moneda", "Saldo USD", "Saldo Nativo VES"),
+                rows=tuple(rows),
+            )
+        ]
+
+    if report_type == "income_statement":
+        inc = data.get("income_statement") or data
+        tots = inc.get("totals") or {}
+        rows = []
+        for i in inc.get("income") or []:
+            rows.append(("Ingreso", i.get("account_number") or "", i.get("account_name") or i.get("account") or "", i.get("amount_usd", 0)))
+        rows.append(("Ingreso", "", "TOTAL INGRESOS", tots.get("income_usd", 0)))
+        for ex in inc.get("expenses") or []:
+            rows.append(("Gasto", ex.get("account_number") or "", ex.get("account_name") or ex.get("account") or "", ex.get("amount_usd", 0)))
+        rows.append(("Gasto", "", "TOTAL GASTOS", tots.get("expenses_usd", 0)))
+        rows.append(("Resultado", "", "RESULTADO NETO DEL PERÍODO", tots.get("net_result_usd", 0)))
+        return [
+            WorkbookSheet(
+                name="Estado Resultados",
+                columns=("Tipo", "Código", "Cuenta", "Monto USD"),
+                rows=tuple(rows),
+            )
+        ]
+
+    if report_type == "financial_statements":
+        sheets: list[WorkbookSheet] = []
+        sheets.extend(accounting_report_to_workbook_sheets("trial_balance", data))
+        sheets.extend(accounting_report_to_workbook_sheets("balance_sheet", data))
+        sheets.extend(accounting_report_to_workbook_sheets("income_statement", data))
+        return sheets
+
+    if report_type == "journal_entries":
+        items = data.get("items") or []
+        rows = tuple(
+            (
+                je.get("name") or "",
+                je.get("posting_date") or "",
+                je.get("voucher_type") or "",
+                je.get("source_doctype") or "Manual",
+                je.get("source_name") or "",
+                je.get("cheque_no") or "",
+                je.get("user_remark") or "",
+                je.get("total_debit", 0),
+                je.get("total_credit", 0),
+                "Contabilizado" if je.get("docstatus") == 1 else ("Revertido" if je.get("docstatus") == 2 else "Borrador"),
+            )
+            for je in items
+        )
+        return [
+            WorkbookSheet(
+                name="Libro Diario",
+                columns=(
+                    "Asiento",
+                    "Fecha",
+                    "Tipo Comprobante",
+                    "Módulo Origen",
+                    "Documento Origen",
+                    "Referencia",
+                    "Concepto",
+                    "Total Debe USD",
+                    "Total Haber USD",
+                    "Estado",
+                ),
+                rows=rows,
+            )
+        ]
+
+    if report_type == "account_ledger":
+        acc_cur = data.get("account_currency") or "USD"
+        rows = [
+            (
+                data.get("from_date") or "",
+                "SALDO INICIAL",
+                "",
+                "Saldo de apertura al inicio del período",
+                0,
+                0,
+                data.get("opening_balance_usd", 0),
+                data.get("opening_balance_account_currency", 0) if acc_cur == "VES" else "",
+            )
+        ]
+        for r in data.get("rows") or []:
+            rows.append(
+                (
+                    r.get("posting_date") or "",
+                    r.get("voucher_no") or "",
+                    r.get("voucher_type") or "",
+                    r.get("remarks") or "",
+                    r.get("debit_usd", 0),
+                    r.get("credit_usd", 0),
+                    r.get("running_balance_usd", 0),
+                    r.get("running_balance_account_currency", 0) if acc_cur == "VES" else "",
+                )
+            )
+        rows.append(
+            (
+                data.get("to_date") or "",
+                "TOTALES / CIERRE",
+                "",
+                "Totales del período y saldo final",
+                data.get("total_debit_usd", 0),
+                data.get("total_credit_usd", 0),
+                data.get("closing_balance_usd", 0),
+                data.get("closing_balance_account_currency", 0) if acc_cur == "VES" else "",
+            )
+        )
+        return [
+            WorkbookSheet(
+                name=f"Mayor_{data.get('account_number') or 'Cuenta'}",
+                columns=(
+                    "Fecha",
+                    "Asiento",
+                    "Tipo",
+                    "Concepto",
+                    "Debe USD",
+                    "Haber USD",
+                    "Saldo Corrido USD",
+                    "Saldo Corrido VES",
+                ),
+                rows=tuple(rows),
+            )
+        ]
+
+    raise ValueError(f"Reporte contable no soportado para exportación: {report_type}")

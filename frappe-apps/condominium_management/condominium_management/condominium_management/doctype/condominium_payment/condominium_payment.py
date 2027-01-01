@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import json
 
 import frappe
 from frappe.model.document import Document
+from frappe.utils import nowdate
 
 from condominium_management.condominium_management.doctype.exchange_rate_snapshot.exchange_rate_snapshot import (
     get_latest_exchange_rate,
@@ -47,6 +49,8 @@ def _fetch_open_notices(unit: str) -> list[OpenNoticeInput]:
 
 
 class CondominiumPayment(Document):
+    ignore_linked_doctypes = ("Owner Payment Report",)
+
     def validate(self) -> None:
         if not self.unit:
             frappe.throw("La unidad es obligatoria.")
@@ -55,6 +59,17 @@ class CondominiumPayment(Document):
         if amt_orig <= 0:
             frappe.throw("El monto recibido debe ser mayor a cero.")
         self.amount_original = float(quantize_money(amt_orig))
+
+        from condominium_management.services.owner_payments import validate_approval_payment_date
+
+        try:
+            validate_approval_payment_date(str(self.payment_date or ""), str(nowdate()))
+        except ValueError as exc:
+            frappe.throw(str(exc))
+
+        from condominium_management.services.erpnext_accounting import assert_accounting_period_open
+
+        assert_accounting_period_open(self.payment_date, f"el pago {self.name or ''}".strip())
 
         if self.payment_method == "Saldo a Favor":
             self.treasury_account = None
@@ -118,20 +133,26 @@ class CondominiumPayment(Document):
         if not self.reference_number or not self.reference_number.strip():
             return
         self.reference_number = self.reference_number.strip()
-        dup = frappe.db.get_value(
+        matches = frappe.get_all(
             "Condominium Payment",
-            {
+            filters={
                 "treasury_account": self.treasury_account,
                 "reference_number": self.reference_number,
                 "docstatus": ["!=", 2],
-                "name": ["!=", self.name],
+                "name": ["!=", self.name or ""],
             },
-            "name",
+            fields=["name", "source_payment_report"],
+            limit=20,
         )
-        if dup:
+        own_report = (getattr(self, "source_payment_report", None) or "").strip()
+        for row in matches:
+            other_report = (row.get("source_payment_report") or "").strip()
+            # Multipropiedad: permite misma referencia solo si ambos pagos provienen del mismo reporte
+            if own_report and other_report and own_report == other_report:
+                continue
             frappe.throw(
                 f"Ya existe un pago registrado con la referencia '{self.reference_number}' "
-                f"en la cuenta '{self.treasury_account}' ({dup})."
+                f"en la cuenta '{self.treasury_account}' ({row['name']})."
             )
 
     def _compute_allocations(self) -> None:
@@ -268,7 +289,15 @@ class CondominiumPayment(Document):
             tm.submit()
             frappe.db.set_value("Condominium Payment", self.name, "treasury_movement", tm.name)
 
+        # 4. Contabilizar cobro en Libro Mayor de ERPNext (USD o multi-moneda VES)
+        from condominium_management.services.erpnext_accounting import post_payment_journal_entry
+
+        post_payment_journal_entry(self)
+
     def before_cancel(self) -> None:
+        from condominium_management.services.erpnext_accounting import assert_accounting_period_open
+
+        assert_accounting_period_open(self.payment_date, f"el pago {self.name}")
         if self.payment_method != "Saldo a Favor":
             prev_credit = quantize_money(
                 to_decimal(frappe.db.get_value("Condominium Unit", self.unit, "credit_balance_usd"))
@@ -339,3 +368,70 @@ class CondominiumPayment(Document):
                 "credit_balance_usd": float(restored_credit),
             },
         )
+
+        from condominium_management.services.erpnext_accounting import cancel_linked_journal_entry
+
+        cancel_linked_journal_entry("Condominium Payment", self.name, self.erpnext_journal_entry)
+        self._sync_linked_owner_payment_report_on_cancel()
+
+    def _sync_linked_owner_payment_report_on_cancel(self) -> None:
+        report_names: set[str] = set()
+        if getattr(self, "source_payment_report", None):
+            report_names.add(str(self.source_payment_report))
+        for rname in frappe.get_all(
+            "Owner Payment Report",
+            filters={"approved_payment": self.name},
+            pluck="name",
+        ):
+            report_names.add(str(rname))
+
+        for report_name in report_names:
+            if not frappe.db.exists("Owner Payment Report", report_name):
+                continue
+            rep = frappe.db.get_value(
+                "Owner Payment Report",
+                report_name,
+                ["name", "status", "approved_payment", "approved_payments_json", "reversal_reason"],
+                as_dict=True,
+            )
+            if not rep:
+                continue
+
+            linked_pay_ids: set[str] = set()
+            if rep.get("approved_payment"):
+                linked_pay_ids.add(str(rep["approved_payment"]))
+            if rep.get("approved_payments_json"):
+                try:
+                    parsed = json.loads(rep["approved_payments_json"])
+                    if isinstance(parsed, list):
+                        for item in parsed:
+                            if isinstance(item, dict) and item.get("payment_name"):
+                                linked_pay_ids.add(str(item["payment_name"]))
+                except Exception:
+                    pass
+            for p_name in frappe.get_all(
+                "Condominium Payment",
+                filters={"source_payment_report": report_name},
+                pluck="name",
+            ):
+                linked_pay_ids.add(str(p_name))
+
+            other_active = 0
+            other_ids = [pid for pid in linked_pay_ids if pid != self.name]
+            if other_ids:
+                other_active = int(
+                    frappe.db.count(
+                        "Condominium Payment",
+                        {"name": ["in", other_ids], "docstatus": 1},
+                    )
+                    or 0
+                )
+
+            note_line = f"Pago {self.name} revertido por la administradora el {nowdate()}."
+            prev_reason = (rep.get("reversal_reason") or "").strip()
+            new_reason = f"{prev_reason}\n{note_line}".strip() if prev_reason else note_line
+
+            updates: dict[str, object] = {"reversal_reason": new_reason}
+            if other_active == 0:
+                updates["status"] = "Revertido"
+            frappe.db.set_value("Owner Payment Report", report_name, updates, update_modified=True)

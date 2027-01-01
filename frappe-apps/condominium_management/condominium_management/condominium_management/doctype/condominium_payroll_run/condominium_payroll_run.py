@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import json
+from typing import Any
 
 import frappe
 from frappe.model.document import Document
@@ -11,6 +13,11 @@ from condominium_management.condominium_management.doctype.condominium_settings.
 )
 from condominium_management.condominium_management.doctype.exchange_rate_snapshot.exchange_rate_snapshot import (
     get_latest_exchange_rate,
+)
+from condominium_management.services.erpnext_accounting import (
+    assert_accounting_period_open,
+    cancel_linked_journal_entry,
+    post_payroll_provisions_journal_entry,
 )
 from condominium_management.services.money import (
     ZERO,
@@ -24,6 +31,7 @@ from condominium_management.services.payroll import (
     PayrollConceptInput,
     PayrollRunResult,
     WorkerPayrollInput,
+    WorkerPeriodAdjustment,
     calculate_payroll_run,
 )
 from condominium_management.services.refs import resolve_worker_id
@@ -40,11 +48,107 @@ def resolve_payroll_fund(settings=None) -> str | None:
     )
 
 
-def build_worker_payroll_inputs(worker_codes: list[str] | None = None) -> list[WorkerPayrollInput]:
+def get_worker_monthly_integral_bonuses_usd(
+    worker_doc: Any,
+    rate_ves_per_usd: Decimal | None = None,
+) -> Decimal:
+    """Suma los bonos recurrentes mensuales del trabajador que inciden en el salario integral (affects_integral_salary=1)."""
+    assigned = getattr(worker_doc, "concepts", None) or []
+    if not assigned:
+        return ZERO
+    concept_codes = [row.concept for row in assigned if int(getattr(row, "is_active", 0) or 0) and row.concept]
+    if not concept_codes:
+        return ZERO
+
+    catalog_rows = frappe.get_all(
+        "Payroll Concept",
+        filters={"name": ["in", concept_codes], "is_active": 1, "concept_type": "Asignación", "affects_integral_salary": 1},
+        fields=["name", "concept_code", "calc_mode", "default_currency", "default_rate_or_amount"],
+    )
+    catalog = {r["name"]: r for r in catalog_rows}
+    if not catalog:
+        return ZERO
+
+    base_monthly_usd = worker_doc.get_base_monthly_usd(exchange_rate_usd_ves=rate_ves_per_usd)
+    daily_base_usd = base_monthly_usd / Decimal("30")
+    total_bonus_usd = ZERO
+
+    for row in assigned:
+        if not int(getattr(row, "is_active", 0) or 0):
+            continue
+        cat = catalog.get(row.concept)
+        if not cat or cat["concept_code"] == "SAL_BASE":
+            continue
+        override_val = to_decimal(row.rate_or_amount or 0)
+        eff_val = override_val if override_val > ZERO else to_decimal(cat["default_rate_or_amount"] or 0)
+        if eff_val <= ZERO:
+            continue
+        cur = (row.currency or cat["default_currency"] or "USD").strip().upper()
+        if cat["calc_mode"] == "Porcentaje del Salario Base":
+            amt_usd = quantize_money(base_monthly_usd * (eff_val / Decimal("100")))
+        elif cat["calc_mode"] == "Días de Salario":
+            amt_usd = quantize_money(daily_base_usd * eff_val)
+        else:  # Monto Fijo mensual
+            if cur == "USD":
+                amt_usd = quantize_money(eff_val)
+            elif rate_ves_per_usd and rate_ves_per_usd > ZERO:
+                amt_usd = ves_to_usd(eff_val, rate_ves_per_usd)
+            else:
+                amt_usd = ZERO
+        total_bonus_usd = quantize_money(total_bonus_usd + amt_usd)
+
+    return total_bonus_usd
+
+
+def parse_worker_adjustments(raw_adjustments: Any) -> dict[str, WorkerPeriodAdjustment]:
+    """Normaliza dict o JSON de novedades por worker_code hacia dict[str, WorkerPeriodAdjustment]."""
+    if not raw_adjustments:
+        return {}
+    if isinstance(raw_adjustments, str):
+        cleaned = raw_adjustments.strip()
+        if not cleaned:
+            return {}
+        try:
+            raw_adjustments = json.loads(cleaned)
+        except json.JSONDecodeError as exc:
+            frappe.throw(f"adjustments_json inválido: {exc}")
+
+    if not isinstance(raw_adjustments, dict):
+        frappe.throw("El parámetro de novedades (adjustments) debe ser un objeto indexado por código de trabajador.")
+
+    parsed: dict[str, WorkerPeriodAdjustment] = {}
+    for raw_key, val in raw_adjustments.items():
+        if not isinstance(val, dict):
+            continue
+        code = str(raw_key or "").strip().upper()
+        if not code:
+            continue
+        dw_raw = val.get("days_worked")
+        days_worked = None
+        if dw_raw is not None and str(dw_raw).strip() != "":
+            days_worked = to_decimal(dw_raw, f"{code}.days_worked")
+        parsed[code] = WorkerPeriodAdjustment(
+            days_worked=days_worked,
+            overtime_hours=to_decimal(val.get("overtime_hours") or 0, f"{code}.overtime_hours"),
+            holiday_days=to_decimal(val.get("holiday_days") or 0, f"{code}.holiday_days"),
+            bonus_usd=quantize_money(to_decimal(val.get("bonus_usd") or 0, f"{code}.bonus_usd")),
+            bonus_label=str(val.get("bonus_label") or "Bono Puntual").strip() or "Bono Puntual",
+            deduction_usd=quantize_money(to_decimal(val.get("deduction_usd") or 0, f"{code}.deduction_usd")),
+            deduction_label=str(val.get("deduction_label") or "Descuento Puntual").strip() or "Descuento Puntual",
+        )
+    return parsed
+
+
+def build_worker_payroll_inputs(
+    worker_codes: list[str] | None = None,
+    pay_frequency: str | None = None,
+) -> list[WorkerPayrollInput]:
     filters: dict = {"status": "Activo"}
     if worker_codes:
         resolved_ids = [resolve_worker_id(c) for c in worker_codes if c]
         filters["name"] = ["in", resolved_ids]
+    elif pay_frequency:
+        filters["pay_frequency"] = pay_frequency
 
     worker_names = frappe.get_all(
         "Condominium Worker", filters=filters, pluck="name", order_by="worker_code asc"
@@ -116,6 +220,7 @@ def compute_payroll_run_preview_for_site(
     worker_codes: list[str] | None = None,
     include_employer_contributions_in_expense: bool = True,
     include_provisions_in_expense: bool = False,
+    adjustments: Any = None,
 ) -> tuple[PayrollRunResult, dict]:
     validate_period_key(period_key)
     resolved_date = as_of_date or nowdate()
@@ -133,10 +238,13 @@ def compute_payroll_run_preview_for_site(
 
     settings = frappe.get_single("Condominium Settings")
     params = get_lottt_params_from_settings(settings)
-    workers = build_worker_payroll_inputs(worker_codes=worker_codes)
+    workers = build_worker_payroll_inputs(worker_codes=worker_codes, pay_frequency=pay_frequency)
     if not workers:
-        frappe.throw("No existen trabajadores activos para calcular la corrida de nómina.")
+        frappe.throw(
+            f"No existen trabajadores activos con frecuencia '{pay_frequency}' para calcular la corrida de nómina."
+        )
 
+    parsed_adjustments = parse_worker_adjustments(adjustments)
     try:
         result = calculate_payroll_run(
             period_key=period_key.strip(),
@@ -147,11 +255,104 @@ def compute_payroll_run_preview_for_site(
             params=params,
             include_employer_contributions_in_expense=bool(include_employer_contributions_in_expense),
             include_provisions_in_expense=bool(include_provisions_in_expense),
+            adjustments_by_worker=parsed_adjustments,
         )
     except ValueError as exc:
         frappe.throw(str(exc))
 
     return result, {"as_of_date": resolved_date, "exchange_rate_source": rate_source}
+
+
+def recalculate_payroll_run_payment_state(payroll_run_name: str) -> dict[str, Any]:
+    """Recalcula paid_usd, outstanding_pay_usd, recibos individuales y el gasto de nómina tras pagos o reversiones."""
+    run = frappe.db.get_value(
+        "Condominium Payroll Run",
+        payroll_run_name,
+        ["name", "total_net_pay_usd", "generated_expense", "docstatus"],
+        as_dict=True,
+    )
+    if not run or int(run.get("docstatus") or 0) != 1:
+        return {}
+
+    worker_tms = frappe.get_all(
+        "Treasury Movement",
+        filters={
+            "reference_doctype": "Condominium Payroll Run",
+            "reference_name": payroll_run_name,
+            "docstatus": 1,
+            "statutory_entity": ["in", ["", None]],
+        },
+        fields=["name", "payroll_slip", "source_currency", "source_amount", "exchange_rate", "amount_usd"],
+    )
+
+    def _tm_usd(row: dict) -> Decimal:
+        amt_u = to_decimal(row.get("amount_usd") or 0)
+        if amt_u > ZERO:
+            return quantize_money(amt_u)
+        src = to_decimal(row.get("source_amount") or 0)
+        if (row.get("source_currency") or "USD") == "USD":
+            return quantize_money(src)
+        r = to_decimal(row.get("exchange_rate") or 0)
+        return ves_to_usd(src, r) if r > ZERO else ZERO
+
+    total_net = quantize_money(to_decimal(run["total_net_pay_usd"] or 0))
+    total_paid = quantize_money(sum((_tm_usd(m) for m in worker_tms), ZERO))
+    capped_paid = min(total_net, total_paid)
+    outstanding = quantize_money(max(ZERO, total_net - capped_paid))
+    status = "Pagado" if (outstanding == ZERO and total_net > ZERO) else ("Parcial" if capped_paid > ZERO else "Pendiente")
+
+    frappe.db.set_value(
+        "Condominium Payroll Run",
+        payroll_run_name,
+        {
+            "paid_usd": float(capped_paid),
+            "outstanding_pay_usd": float(outstanding),
+            "payment_status": status,
+        },
+    )
+
+    slips = frappe.get_all(
+        "Condominium Payroll Slip",
+        filters={"payroll_run": payroll_run_name, "docstatus": 1},
+        fields=["name", "net_pay_usd"],
+    )
+    paid_by_slip: dict[str, Decimal] = {}
+    for m in worker_tms:
+        if m.get("payroll_slip"):
+            sid = str(m["payroll_slip"])
+            paid_by_slip[sid] = quantize_money(paid_by_slip.get(sid, ZERO) + _tm_usd(m))
+
+    for s in slips:
+        s_net = quantize_money(to_decimal(s["net_pay_usd"] or 0))
+        if outstanding == ZERO and total_net > ZERO:
+            s_paid = s_net
+        else:
+            s_paid = min(s_net, paid_by_slip.get(s["name"], ZERO))
+        s_out = quantize_money(max(ZERO, s_net - s_paid))
+        s_status = "Pagado" if (s_out == ZERO and s_net > ZERO) else ("Parcial" if s_paid > ZERO else "Pendiente")
+        frappe.db.set_value(
+            "Condominium Payroll Slip",
+            s["name"],
+            {
+                "paid_usd": float(s_paid),
+                "outstanding_usd": float(s_out),
+                "payment_status": s_status,
+            },
+        )
+
+    if run.get("generated_expense"):
+        from condominium_management.condominium_management.doctype.condominium_expense.condominium_expense import (
+            recalculate_expense_payment_state,
+        )
+
+        recalculate_expense_payment_state(str(run["generated_expense"]))
+
+    return {
+        "name": payroll_run_name,
+        "paid_usd": float(capped_paid),
+        "outstanding_pay_usd": float(outstanding),
+        "payment_status": status,
+    }
 
 
 class CondominiumPayrollRun(Document):
@@ -162,6 +363,10 @@ class CondominiumPayrollRun(Document):
             frappe.throw(str(exc))
 
         self.period_key = self.period_key.strip()
+        assert_accounting_period_open(
+            self.payment_date or self.end_date,
+            f"la nómina {self.name or self.period_key}",
+        )
         if str(self.end_date) < str(self.start_date):
             frappe.throw("La fecha fin no puede ser anterior a la fecha inicio.")
 
@@ -195,6 +400,7 @@ class CondominiumPayrollRun(Document):
                 int(self.include_employer_contributions_in_expense if self.include_employer_contributions_in_expense is not None else 1)
             ),
             include_provisions_in_expense=bool(int(self.include_provisions_in_expense or 0)),
+            adjustments=getattr(self, "adjustments_json", None),
         )
         self.exchange_rate_usd_ves = float(quantize_rate(result.exchange_rate_usd_ves))
         self.exchange_rate_source = meta["exchange_rate_source"]
@@ -246,6 +452,7 @@ class CondominiumPayrollRun(Document):
             worker_codes=worker_ids,
             include_employer_contributions_in_expense=bool(int(self.include_employer_contributions_in_expense or 0)),
             include_provisions_in_expense=bool(int(self.include_provisions_in_expense or 0)),
+            adjustments=getattr(self, "adjustments_json", None),
         )
         slip_by_worker_code = {s.worker_code: s for s in result.slips}
         id_to_code = {
@@ -359,6 +566,9 @@ class CondominiumPayrollRun(Document):
             frappe.db.set_value("Condominium Payroll Run", self.name, "generated_expense", exp.name)
             self.generated_expense = exp.name
 
+        # 4. Contabilizar provisiones de vacaciones/utilidades hacia 2.2.02 en ERPNext
+        post_payroll_provisions_journal_entry(self)
+
     def register_disbursement(
         self,
         treasury_account: str,
@@ -446,11 +656,13 @@ class CondominiumPayrollRun(Document):
                 "source_account": treasury_account,
                 "source_amount": float(amt_orig),
                 "exchange_rate": float(quantize_rate(rate)) if rate > ZERO else 0,
+                "amount_usd": float(paid_usd_delta),
                 "reference_doctype": "Condominium Payroll Run",
                 "reference_name": self.name,
+                "payroll_slip": target_slip.name if target_slip else None,
                 "reference_number": reference_number or "",
                 "notes": (
-                    f"Pago nómina {self.name} - trabajador {target_slip.worker}"
+                    f"Pago nómina {self.name} - trabajador {target_slip.worker_name or target_slip.worker}"
                     if target_slip
                     else f"Pago nómina {self.name} ({self.period_key} {self.period_sequence})"
                 ),
@@ -459,55 +671,14 @@ class CondominiumPayrollRun(Document):
         tm.insert()
         tm.submit()
 
-        if target_slip:
-            new_s_paid = quantize_money(to_decimal(target_slip.paid_usd) + paid_usd_delta)
-            new_s_out = quantize_money(max(ZERO, to_decimal(target_slip.net_pay_usd) - new_s_paid))
-            new_s_status = "Pagado" if new_s_out == ZERO else "Parcial"
-            frappe.db.set_value(
-                "Condominium Payroll Slip",
-                target_slip.name,
-                {
-                    "paid_usd": float(new_s_paid),
-                    "outstanding_usd": float(new_s_out),
-                    "payment_status": new_s_status,
-                },
-            )
-
-        prev_run_paid = to_decimal(frappe.db.get_value("Condominium Payroll Run", self.name, "paid_usd"))
-        new_run_paid = quantize_money(prev_run_paid + paid_usd_delta)
-        new_run_out = quantize_money(max(ZERO, to_decimal(self.total_net_pay_usd) - new_run_paid))
-        new_run_status = "Pagado" if new_run_out == ZERO else "Parcial"
-        frappe.db.set_value(
-            "Condominium Payroll Run",
-            self.name,
-            {
-                "paid_usd": float(new_run_paid),
-                "outstanding_pay_usd": float(new_run_out),
-                "payment_status": new_run_status,
-            },
-        )
-
-        # Si el pago global cubrió el 100% de la corrida, marcar todos los recibos abiertos como Pagados
-        if not target_slip and new_run_out == ZERO:
-            open_slips = frappe.get_all(
-                "Condominium Payroll Slip",
-                filters={"payroll_run": self.name, "docstatus": 1, "outstanding_usd": [">", 0]},
-                fields=["name", "net_pay_usd"],
-            )
-            for s in open_slips:
-                frappe.db.set_value(
-                    "Condominium Payroll Slip",
-                    s["name"],
-                    {
-                        "paid_usd": float(quantize_money(s["net_pay_usd"])),
-                        "outstanding_usd": 0.0,
-                        "payment_status": "Pagado",
-                    },
-                )
-
+        recalculate_payroll_run_payment_state(self.name)
         return tm
 
     def before_cancel(self) -> None:
+        assert_accounting_period_open(
+            self.payment_date or self.end_date,
+            f"la nómina {self.name}",
+        )
         if self.generated_expense:
             settled_in = frappe.db.get_value("Condominium Expense", self.generated_expense, "settled_in")
             if settled_in:
@@ -582,4 +753,9 @@ class CondominiumPayrollRun(Document):
                 float(quantize_money(prev_acc - total_prov_revert)),
             )
 
+        cancel_linked_journal_entry(
+            "Condominium Payroll Run",
+            self.name,
+            getattr(self, "erpnext_provisions_je", None),
+        )
         frappe.db.set_value("Condominium Payroll Run", self.name, "payment_status", "Anulado")

@@ -8,12 +8,18 @@
   "account_section",
   "account_name",
   "account_type",
+  "custodian_owner",
   "currency",
   "status",
+  "accepts_owner_payments",
   "column_break_account",
   "bank_name",
+  "bank_code",
   "account_number",
   "holder_name",
+  "holder_document",
+  "pago_movil_phone",
+  "payment_instructions",
   "integration_section",
   "fund",
   "erpnext_account",
@@ -45,6 +51,15 @@
    "reqd": 1
   },
   {
+   "depends_on": "eval:in_list(['Custodia Terceros', 'Caja'], doc.account_type)",
+   "description": "Propietario asignado como custodio de esta caja o efectivo (solo para Custodia Terceros o Caja).",
+   "fieldname": "custodian_owner",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Propietario Custodio (Opcional)",
+   "options": "Condominium Owner"
+  },
+  {
    "default": "USD",
    "fieldname": "currency",
    "fieldtype": "Select",
@@ -64,6 +79,14 @@
    "reqd": 1
   },
   {
+   "default": "1",
+   "description": "Si está activo, esta cuenta aparece en el Portal de Propietarios y en los avisos de cobro PDF.",
+   "fieldname": "accepts_owner_payments",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Visible para Pagos de Propietarios"
+  },
+  {
    "fieldname": "column_break_account",
    "fieldtype": "Column Break"
   },
@@ -73,14 +96,41 @@
    "label": "Banco / Plataforma"
   },
   {
+   "description": "Opcional (4 dígitos, ej. 0134 Banesco, 0105 Mercantil).",
+   "fieldname": "bank_code",
+   "fieldtype": "Data",
+   "label": "Código de Banco",
+   "length": 10
+  },
+  {
    "fieldname": "account_number",
    "fieldtype": "Data",
-   "label": "N° de Cuenta / Identificador"
+   "label": "N° de Cuenta / Correo Zelle / Wallet"
   },
   {
    "fieldname": "holder_name",
    "fieldtype": "Data",
    "label": "Titular / Custodio"
+  },
+  {
+   "description": "RIF o Cédula del titular de la cuenta (ej. J-00345678-8).",
+   "fieldname": "holder_document",
+   "fieldtype": "Data",
+   "label": "RIF / Cédula del Titular",
+   "length": 32
+  },
+  {
+   "description": "Teléfono afiliado a Pago Móvil (ej. 0412-1234567).",
+   "fieldname": "pago_movil_phone",
+   "fieldtype": "Data",
+   "label": "Teléfono Pago Móvil",
+   "length": 32
+  },
+  {
+   "description": "Indicaciones adicionales visibles para los propietarios (ej. colocar número de apartamento en el concepto).",
+   "fieldname": "payment_instructions",
+   "fieldtype": "Small Text",
+   "label": "Instrucciones de Pago"
   },
   {
    "fieldname": "integration_section",

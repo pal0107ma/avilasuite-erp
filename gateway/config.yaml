@@ -8,12 +8,18 @@ apisix:
   enable_ipv6: false
 
 nginx_config:
+  http:
+    client_max_body_size: 15m
   http_configuration_snippet: |
     lua_shared_dict condo_site_cache 10m;
     lua_shared_dict condo_site_locks 2m;
+    lua_shared_dict token_exchange_cache 10m;
+    lua_shared_dict token_exchange_locks 2m;
 
 plugins:
   - cors
+  - limit-count
+  - keycloak-token-exchange
   - openid-connect
   - proxy-rewrite
   - condo-site-resolver

@@ -9,18 +9,27 @@ from condominium_management.services.labor_liability import (
     calculate_final_settlement,
     calculate_prestaciones_interest,
     calculate_quarterly_guarantee,
+    derive_default_reference_period,
     validate_prestaciones_advance,
 )
 from condominium_management.services.payroll import (
     LotttParams,
     PayrollConceptInput,
     WorkerPayrollInput,
+    WorkerPeriodAdjustment,
     calculate_payroll_run,
     calculate_worker_payroll_slip,
     compute_completed_service_years,
     compute_integral_daily_salary,
     compute_retroactive_service_years,
     compute_vacation_days,
+)
+from condominium_management.services.payroll_pdf import (
+    LaborSettlementPdfContext,
+    PayrollSlipPdfContext,
+    PayrollSlipPdfItem,
+    build_labor_settlement_pdf_html,
+    build_payroll_slip_pdf_html,
 )
 
 
@@ -142,7 +151,7 @@ class TestPayrollAndLaborLiability(unittest.TestCase):
         self.assertFalse(set1.is_fully_funded)
         self.assertGreater(set1.funding_shortfall_usd, Decimal("0.00"))
 
-        # Escenario 2: Garantía > Retroactividad y fondo suficiente
+        # Escenario 2: Garantía > Retroactividad y vacaciones/utilidades recalculadas al último salario (11 meses -> 275 + 275)
         set2 = calculate_final_settlement(
             hire_date="2026-01-01",
             termination_date="2026-12-15",
@@ -152,13 +161,127 @@ class TestPayrollAndLaborLiability(unittest.TestCase):
             accumulated_advances_usd="50.00",
             accumulated_vacation_provision_usd="40.00",
             accumulated_profit_sharing_provision_usd="30.00",
-            available_fund_cash_usd="1000.00",
+            available_fund_cash_usd="1500.00",
         )
         self.assertEqual(set2.selected_regime, "Garantía")
         self.assertEqual(set2.applicable_prestaciones_usd, Decimal("600.00"))
-        self.assertEqual(set2.net_settlement_usd, Decimal("630.00"))
+        self.assertEqual(set2.fractional_vacation_usd, Decimal("275.00"))
+        self.assertEqual(set2.fractional_profit_sharing_usd, Decimal("275.00"))
+        self.assertEqual(set2.net_settlement_usd, Decimal("1110.00"))
         self.assertTrue(set2.is_fully_funded)
         self.assertEqual(set2.funding_shortfall_usd, Decimal("0.00"))
+
+        # Escenario 3: Despido Injustificado suma Indemnización Art. 92 igual a applicable_prestaciones_usd
+        set3 = calculate_final_settlement(
+            hire_date="2026-01-01",
+            termination_date="2026-12-15",
+            base_monthly_usd="300.00",
+            accumulated_guarantee_usd="600.00",
+            accumulated_interest_usd="10.00",
+            accumulated_advances_usd="50.00",
+            accumulated_vacation_provision_usd="40.00",
+            accumulated_profit_sharing_provision_usd="30.00",
+            available_fund_cash_usd="2000.00",
+            termination_reason="Despido Injustificado",
+        )
+        self.assertEqual(set3.indemnification_usd, Decimal("600.00"))
+        self.assertEqual(set3.net_settlement_usd, Decimal("1710.00"))
+
+    def test_payroll_adjustments_reference_periods_and_pdf_html(self) -> None:
+        w = WorkerPayrollInput(
+            worker_code="W-NOV",
+            full_name="Carlos Operador",
+            position="Mantenimiento",
+            hire_date="2025-01-01",
+            salary_currency="USD",
+            base_salary_monthly=Decimal("300.00"),  # diario $10, hora $1.25
+            cestaticket_monthly_usd=Decimal("0.00"),
+            concepts=(),
+        )
+        adj = WorkerPeriodAdjustment(
+            days_worked=Decimal("10"),  # 10/15 de $150 = $100
+            overtime_hours=Decimal("4"),  # 4h * $1.25 * 1.5 = $7.50
+            holiday_days=Decimal("1"),  # 1d * $10 * 1.5 = $15.00
+            bonus_usd=Decimal("20.00"),
+            deduction_usd=Decimal("12.50"),
+        )
+        slip = calculate_worker_payroll_slip(
+            worker=w,
+            pay_frequency="Quincenal",
+            as_of_date="2026-12-15",
+            exchange_rate_usd_ves="100.00",
+            adjustment=adj,
+        )
+        # Asignaciones = 100 + 7.50 + 15 + 20 = 142.50; Deducción = 12.50; Neto = 130.00
+        self.assertEqual(slip.gross_earnings_usd, Decimal("142.50"))
+        self.assertEqual(slip.total_deductions_usd, Decimal("12.50"))
+        self.assertEqual(slip.net_pay_usd, Decimal("130.00"))
+
+        self.assertEqual(derive_default_reference_period("Provisión Trimestral", "2026-12-15", 2), "2026-Q4")
+        self.assertEqual(derive_default_reference_period("Intereses Prestaciones", "2026-12-15", 2), "2026-12")
+        self.assertEqual(derive_default_reference_period("Días Adicionales", "2026-12-15", 3), "AÑO-3")
+
+        slip_html = build_payroll_slip_pdf_html(
+            PayrollSlipPdfContext(
+                slip_name="PS-2026-00001",
+                payroll_run="PR-2026-00001",
+                period_key="2026-12",
+                pay_frequency="Quincenal",
+                start_date="2026-12-01",
+                end_date="2026-12-15",
+                payment_date="2026-12-15",
+                condominium_name="Residencia Ávila",
+                condominium_rif="J-12345678-9",
+                condominium_address="Caracas",
+                worker_code="W-NOV",
+                worker_name="Carlos Operador",
+                worker_cedula="V20123456",
+                worker_position="Mantenimiento",
+                hire_date="2025-01-01",
+                exchange_rate_usd_ves=Decimal("100"),
+                daily_base_salary_usd=Decimal("10"),
+                daily_integral_salary_usd=Decimal("11.25"),
+                gross_earnings_usd=Decimal("142.50"),
+                total_deductions_usd=Decimal("12.50"),
+                net_pay_usd=Decimal("130.00"),
+                net_pay_ves=Decimal("13000.00"),
+                items=[PayrollSlipPdfItem("SAL_BASE", "Salario Base", "Asignación", Decimal("100"), Decimal("10000"))],
+            )
+        )
+        self.assertIn("Art. 106 LOTTT", slip_html)
+        self.assertIn("Carlos Operador", slip_html)
+
+        liq_html = build_labor_settlement_pdf_html(
+            LaborSettlementPdfContext(
+                movement_name="LLM-2026-00001",
+                condominium_name="Residencia Ávila",
+                condominium_rif="J-12345678-9",
+                condominium_address="Caracas",
+                worker_code="W-NOV",
+                worker_name="Carlos Operador",
+                worker_cedula="V20123456",
+                worker_position="Mantenimiento",
+                hire_date="2025-01-01",
+                termination_date="2026-12-15",
+                termination_reason="Despido Injustificado",
+                service_duration_label="1 año(s), 11 mes(es), 14 día(s)",
+                exchange_rate_usd_ves=Decimal("100"),
+                daily_integral_salary_usd=Decimal("11.25"),
+                selected_regime="Retroactividad",
+                accumulated_guarantee_usd=Decimal("400"),
+                retroactive_prestaciones_usd=Decimal("675"),
+                applicable_prestaciones_usd=Decimal("675"),
+                indemnification_usd=Decimal("675"),
+                accumulated_interest_usd=Decimal("15"),
+                fractional_vacation_usd=Decimal("275"),
+                fractional_profit_sharing_usd=Decimal("275"),
+                accumulated_advances_usd=Decimal("50"),
+                net_settlement_usd=Decimal("1865"),
+                net_settlement_ves=Decimal("186500"),
+            )
+        )
+        self.assertIn("Indemnización por Despido Injustificado (Art. 92 LOTTT)", liq_html)
+        self.assertIn("finiquito", liq_html.lower())
 
 
 if __name__ == "__main__":

@@ -24,6 +24,23 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function clearCopilotHistoryStorage(): void {
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith("avila:copilot_history:")) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignorar errores de acceso a localStorage
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     setIsLoggingOut(true);
+    clearCopilotHistoryStorage();
     try {
       await userManager.signoutRedirect();
     } catch (err) {
@@ -90,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
       onAuthExpired: () => {
+        clearCopilotHistoryStorage();
         setUser(null);
         const currentPath = `${window.location.pathname}${window.location.search}`;
         void userManager.signinRedirect({

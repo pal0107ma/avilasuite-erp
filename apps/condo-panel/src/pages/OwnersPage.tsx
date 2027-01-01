@@ -28,6 +28,7 @@ import { condoApi } from "../api/condoApi";
 import { useNotify } from "../components/NotificationContext";
 import { ownerFormSchema, type OwnerFormValues } from "../schemas/condoSchemas";
 import type { OwnerItem } from "../types/condo";
+import { formatMoney } from "../utils/formatters";
 
 const EMPTY_FORM: OwnerFormValues = {
   full_name: "",
@@ -84,7 +85,7 @@ export function OwnersPage() {
   const onSubmit = async (values: OwnerFormValues) => {
     const payload = {
       full_name: values.full_name.trim(),
-      cedula: values.cedula.trim().toUpperCase(),
+      cedula: values.cedula.trim().toUpperCase().replace(/[-\s]/g, ""),
       email: values.email.trim().toLowerCase(),
       phone: values.phone.replace(/\s+/g, "").trim(),
       address: values.address.trim(),
@@ -153,6 +154,7 @@ export function OwnersPage() {
               <TableCell>Propietario</TableCell>
               <TableCell>Contacto</TableCell>
               <TableCell align="right">Unidades Activas</TableCell>
+              <TableCell align="right">Deuda Consolidada</TableCell>
               <TableCell>Estado</TableCell>
               <TableCell align="right">Detalle</TableCell>
             </TableRow>
@@ -160,11 +162,11 @@ export function OwnersPage() {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={5}>Cargando propietarios...</TableCell>
+                <TableCell colSpan={6}>Cargando propietarios...</TableCell>
               </TableRow>
             ) : owners.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} align="center" sx={{ py: 4, color: "text.secondary" }}>
+                <TableCell colSpan={6} align="center" sx={{ py: 4, color: "text.secondary" }}>
                   No hay propietarios registrados todavía.
                 </TableCell>
               </TableRow>
@@ -180,9 +182,19 @@ export function OwnersPage() {
                     <Typography variant="body2" fontWeight={600}>
                       {o.full_name}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontFamily: "monospace" }}>
-                      {o.cedula || "—"}
-                    </Typography>
+                    <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap">
+                      <Typography variant="caption" color="text.secondary" sx={{ fontFamily: "monospace" }}>
+                        {o.cedula || "—"}
+                      </Typography>
+                      {(o.custody_accounts_count || 0) > 0 && (
+                        <Chip
+                          size="small"
+                          label={`Custodio (${o.custody_accounts_count})`}
+                          color="secondary"
+                          variant="outlined"
+                        />
+                      )}
+                    </Stack>
                   </TableCell>
                   <TableCell>
                     {o.email ? <Typography variant="body2">{o.email}</Typography> : null}
@@ -193,7 +205,22 @@ export function OwnersPage() {
                     ) : null}
                     {!o.email && !o.phone ? "—" : null}
                   </TableCell>
-                  <TableCell align="right">{o.units.length}</TableCell>
+                  <TableCell align="right">
+                    {o.units.length > 0 ? (
+                      o.units.length
+                    ) : (
+                      <Chip size="small" label="Sin unidades" variant="outlined" />
+                    )}
+                  </TableCell>
+                  <TableCell
+                    align="right"
+                    sx={{
+                      fontWeight: 600,
+                      color: (o.total_balance_usd || 0) > 0 ? "error.main" : "text.secondary"
+                    }}
+                  >
+                    {formatMoney(o.total_balance_usd || 0)}
+                  </TableCell>
                   <TableCell>
                     <Chip
                       size="small"
@@ -246,14 +273,17 @@ export function OwnersPage() {
                   render={({ field, fieldState }) => (
                     <TextField
                       {...field}
+                      onChange={(e) =>
+                        field.onChange(e.target.value.toUpperCase().replace(/[-\s]/g, ""))
+                      }
                       label="Cédula / RIF"
-                      placeholder="V-32145380 o J-12345678-9"
+                      placeholder="V32145380 o J000123456"
                       required
                       fullWidth
                       error={Boolean(fieldState.error)}
                       helperText={
                         fieldState.error?.message ||
-                        "V/E sin ceros delante o RIF jurídico (J/G-XXXXXXXX-X)"
+                        "Sin guiones: V/E sin cero inicial o J/G (ej. J000123456, G2000123450)"
                       }
                     />
                   )}
@@ -284,7 +314,10 @@ export function OwnersPage() {
                     type="email"
                     fullWidth
                     error={Boolean(fieldState.error)}
-                    helperText={fieldState.error?.message}
+                    helperText={
+                      fieldState.error?.message ||
+                      "Requerido para que el propietario pueda afiliarse al Portal de Propietarios (debe coincidir con su correo verificado)"
+                    }
                   />
                 )}
               />

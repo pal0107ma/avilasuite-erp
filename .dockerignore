@@ -2,3 +2,6 @@ README.md
 LICENSE
 .gitignore
 compose*.yaml
+.git
+apps/*/node_modules
+apps/*/dist

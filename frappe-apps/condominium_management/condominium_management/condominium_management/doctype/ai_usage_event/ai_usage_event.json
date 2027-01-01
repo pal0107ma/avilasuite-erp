@@ -1,0 +1,184 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2027-01-01 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "period_key",
+  "event_timestamp",
+  "user_email",
+  "action",
+  "column_break_meta",
+  "tier",
+  "provider",
+  "model",
+  "fallback_applied",
+  "ok",
+  "usage_section",
+  "prompt_tokens",
+  "completion_tokens",
+  "total_tokens",
+  "column_break_billing",
+  "base_tokens_charged",
+  "overage_tokens_charged",
+  "billable_usd",
+  "estimated_api_cost_usd",
+  "duration_ms",
+  "error_summary"
+ ],
+ "fields": [
+  {
+   "fieldname": "period_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Período (YYYY-MM)",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "event_timestamp",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Fecha y Hora",
+   "reqd": 1
+  },
+  {
+   "fieldname": "user_email",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Usuario"
+  },
+  {
+   "fieldname": "action",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Acción",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_meta",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "base",
+   "fieldname": "tier",
+   "fieldtype": "Select",
+   "label": "Tier Interno",
+   "options": "base\nadvanced\npro",
+   "reqd": 1
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Data",
+   "label": "Proveedor Interno"
+  },
+  {
+   "fieldname": "model",
+   "fieldtype": "Data",
+   "label": "Modelo Interno"
+  },
+  {
+   "default": "0",
+   "fieldname": "fallback_applied",
+   "fieldtype": "Check",
+   "label": "Fallback a Tier Base"
+  },
+  {
+   "default": "1",
+   "fieldname": "ok",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Exitoso"
+  },
+  {
+   "fieldname": "usage_section",
+   "fieldtype": "Section Break",
+   "label": "Métricas de Tokens y Facturación"
+  },
+  {
+   "default": "0",
+   "fieldname": "prompt_tokens",
+   "fieldtype": "Int",
+   "label": "Tokens Entrada"
+  },
+  {
+   "default": "0",
+   "fieldname": "completion_tokens",
+   "fieldtype": "Int",
+   "label": "Tokens Salida"
+  },
+  {
+   "default": "0",
+   "fieldname": "total_tokens",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Tokens Totales"
+  },
+  {
+   "fieldname": "column_break_billing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "base_tokens_charged",
+   "fieldtype": "Int",
+   "label": "Tokens Descontados del Cupo Base"
+  },
+  {
+   "default": "0",
+   "fieldname": "overage_tokens_charged",
+   "fieldtype": "Int",
+   "label": "Tokens Excedentes Facturados"
+  },
+  {
+   "default": "0",
+   "fieldname": "billable_usd",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Consumo Adicional (USD)",
+   "precision": "6"
+  },
+  {
+   "default": "0",
+   "fieldname": "estimated_api_cost_usd",
+   "fieldtype": "Float",
+   "label": "Costo API Estimado Interno (USD)",
+   "precision": "6"
+  },
+  {
+   "default": "0",
+   "fieldname": "duration_ms",
+   "fieldtype": "Int",
+   "label": "Latencia (ms)"
+  },
+  {
+   "fieldname": "error_summary",
+   "fieldtype": "Small Text",
+   "label": "Detalle de Error"
+  }
+ ],
+ "links": [],
+ "modified": "2027-01-01 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "AI Usage Event",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "event_timestamp",
+ "sort_order": "DESC",
+ "states": []
+}

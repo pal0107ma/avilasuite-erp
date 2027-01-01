@@ -18,7 +18,10 @@ from condominium_management.services.payroll import (
     compute_integral_daily_salary,
     compute_retroactive_service_years,
     compute_service_duration,
+    parse_iso_date,
 )
+
+VALID_TERMINATION_REASONS = ("Renuncia", "Despido Justificado", "Despido Injustificado")
 
 VALID_LIABILITY_MOVEMENTS = (
     "Provisión Trimestral",
@@ -113,6 +116,23 @@ def validate_prestaciones_advance(
     return net_guarantee, max_allowed
 
 
+def derive_default_reference_period(
+    movement_type: str,
+    movement_date: date | str,
+    completed_years: int = 0,
+) -> str:
+    """Deriva el período de referencia antiduplicados para provisiones periódicas LOTTT."""
+    dt = parse_iso_date(movement_date)
+    if movement_type == "Provisión Trimestral":
+        quarter = (dt.month - 1) // 3 + 1
+        return f"{dt.year:04d}-Q{quarter}"
+    if movement_type == "Intereses Prestaciones":
+        return f"{dt.year:04d}-{dt.month:02d}"
+    if movement_type == "Días Adicionales":
+        return f"AÑO-{int(completed_years)}"
+    return ""
+
+
 @dataclass(frozen=True)
 class FinalSettlementResult:
     completed_years: int
@@ -125,6 +145,8 @@ class FinalSettlementResult:
     retroactive_prestaciones_usd: Decimal
     selected_regime: str  # "Garantía" | "Retroactividad"
     applicable_prestaciones_usd: Decimal
+    termination_reason: str
+    indemnification_usd: Decimal
     accumulated_interest_usd: Decimal
     fractional_vacation_usd: Decimal
     fractional_profit_sharing_usd: Decimal
@@ -149,8 +171,15 @@ def calculate_final_settlement(
     profit_sharing_days_override: int = 0,
     available_fund_cash_usd: Decimal | str | float = ZERO,
     params: LotttParams | None = None,
+    termination_reason: str = "Renuncia",
 ) -> FinalSettlementResult:
-    """Calcula la liquidación final LOTTT comparando garantía vs. retroactividad (Art. 142 c/d)."""
+    """Calcula la liquidación final LOTTT comparando garantía vs. retroactividad (Art. 142 c/d) e indemnización Art. 92."""
+    reason = (termination_reason or "Renuncia").strip()
+    if reason not in VALID_TERMINATION_REASONS:
+        raise ValueError(
+            f"Motivo de egreso inválido '{reason}'. Use: {', '.join(VALID_TERMINATION_REASONS)}."
+        )
+
     cfg = params or LotttParams()
     years, rem_months, rem_days = compute_service_duration(hire_date, termination_date)
     retro_years = compute_retroactive_service_years(hire_date, termination_date)
@@ -181,27 +210,26 @@ def calculate_final_settlement(
         selected_regime = "Garantía"
         applicable_prestaciones = guarantee
 
-    # Si no había provisión acumulada de vacaciones/utilidades, calcular fracción por meses completos del año en curso
-    if vac_prov > ZERO:
-        fractional_vacation = vac_prov
-    else:
-        fractional_vacation = quantize_money(
-            integral.daily_base_usd
-            * Decimal(integral.vacation_days + integral.vacation_bonus_days)
-            * (Decimal(rem_months) / Decimal("12"))
-        )
+    # LOTTT Art. 92: en despido injustificado corresponde indemnización equivalente al monto de prestaciones
+    indemnification = applicable_prestaciones if reason == "Despido Injustificado" else ZERO
 
-    if ps_prov > ZERO:
-        fractional_ps = ps_prov
-    else:
-        fractional_ps = quantize_money(
-            integral.daily_base_usd
-            * Decimal(integral.profit_sharing_days)
-            * (Decimal(rem_months) / Decimal("12"))
-        )
+    # LOTTT Art. 195-196: vacaciones/utilidades fraccionadas al último salario diario (tomando el mayor frente a lo provisionado)
+    calc_vac_frac = quantize_money(
+        integral.daily_base_usd
+        * Decimal(integral.vacation_days + integral.vacation_bonus_days)
+        * (Decimal(rem_months) / Decimal("12"))
+    )
+    fractional_vacation = max(vac_prov, calc_vac_frac)
+
+    calc_ps_frac = quantize_money(
+        integral.daily_base_usd
+        * Decimal(integral.profit_sharing_days)
+        * (Decimal(rem_months) / Decimal("12"))
+    )
+    fractional_ps = max(ps_prov, calc_ps_frac)
 
     gross_total = quantize_money(
-        applicable_prestaciones + interest + fractional_vacation + fractional_ps
+        applicable_prestaciones + indemnification + interest + fractional_vacation + fractional_ps
     )
     net_total = quantize_money(max(ZERO, gross_total - advances))
     shortfall = quantize_money(max(ZERO, net_total - fund_cash))
@@ -217,6 +245,8 @@ def calculate_final_settlement(
         retroactive_prestaciones_usd=retro_amount,
         selected_regime=selected_regime,
         applicable_prestaciones_usd=applicable_prestaciones,
+        termination_reason=reason,
+        indemnification_usd=indemnification,
         accumulated_interest_usd=interest,
         fractional_vacation_usd=fractional_vacation,
         fractional_profit_sharing_usd=fractional_ps,

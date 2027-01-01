@@ -75,7 +75,8 @@ class TestSettlementEngine(unittest.TestCase):
 
         self.assertEqual(r1, r2)
         expected_common = Decimal("437.89") + Decimal("219.45") + Decimal("890.13")
-        expected_reserve = quantize_money(expected_common * Decimal("0.10"))
+        # Por defecto solo los gastos Comunes generan aporte al Fondo de Reserva (Extraordinario = False)
+        expected_reserve = quantize_money((Decimal("437.89") + Decimal("219.45")) * Decimal("0.10"))
         expected_excl = Decimal("105.50")
         self.assertEqual(r1.common_expenses_usd, expected_common)
         self.assertEqual(r1.reserve_contribution_usd, expected_reserve)

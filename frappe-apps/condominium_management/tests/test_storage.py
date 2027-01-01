@@ -53,6 +53,13 @@ class TestMinioStorageService(unittest.TestCase):
         url = service.get_presigned_url("receipts/f1.pdf", expires_in=300, bucket_kind="files")
         self.assertIn("avilasuite-files/receipts/f1.pdf", url)
 
+        mock_body = MagicMock()
+        mock_body.read.return_value = b"%PDF-1.4"
+        mock_s3.get_object.return_value = {"Body": mock_body, "ContentType": "application/pdf"}
+        raw, ctype = service.get_object_bytes("receipts/f1.pdf", bucket_kind="files")
+        self.assertEqual(raw, b"%PDF-1.4")
+        self.assertEqual(ctype, "application/pdf")
+
         service.delete_object("backups/2026-12.sql.gz", bucket_kind="backups")
         mock_s3.delete_object.assert_called_once_with(
             Bucket="avilasuite-backups",

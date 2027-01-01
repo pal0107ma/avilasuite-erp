@@ -12,10 +12,12 @@ from condominium_management.services.validators import (
 
 class TestValidators(unittest.TestCase):
     def test_normalize_cedula_valid_and_invalid(self) -> None:
-        self.assertEqual(normalize_cedula("v-32145380"), "V-32145380")
-        self.assertEqual(normalize_cedula("  e-81234567 "), "E-81234567")
-        self.assertEqual(normalize_cedula("V-123456"), "V-123456")
-        self.assertEqual(normalize_cedula("V-123456789"), "V-123456789")
+        self.assertEqual(normalize_cedula("v-32145380"), "V32145380")
+        self.assertEqual(normalize_cedula("v32145380"), "V32145380")
+        self.assertEqual(normalize_cedula("  e-81234567 "), "E81234567")
+        self.assertEqual(normalize_cedula("E81234567"), "E81234567")
+        self.assertEqual(normalize_cedula("V123456"), "V123456")
+        self.assertEqual(normalize_cedula("V123456789"), "V123456789")
 
         invalid_cases = [
             "",
@@ -33,18 +35,23 @@ class TestValidators(unittest.TestCase):
                 normalize_cedula(bad)
 
     def test_normalize_owner_document_accepts_cedula_and_juridical_rif(self) -> None:
-        self.assertEqual(normalize_owner_document("v-32145380"), "V-32145380")
-        self.assertEqual(normalize_owner_document("E-81234567"), "E-81234567")
-        self.assertEqual(normalize_owner_document("j-12345678-9"), "J-12345678-9")
-        self.assertEqual(normalize_owner_document("G-200012345-0"), "G-200012345-0")
+        self.assertEqual(normalize_owner_document("v32145380"), "V32145380")
+        self.assertEqual(normalize_owner_document("E81234567"), "E81234567")
+        self.assertEqual(normalize_owner_document("j000123456"), "J000123456")
+        self.assertEqual(normalize_owner_document("j123456789"), "J123456789")
+        self.assertEqual(normalize_owner_document("G000012345"), "G000012345")
+        self.assertEqual(normalize_owner_document("G2000123450"), "G2000123450")
 
         for bad in (
             "",
-            "V-01234567",
-            "J-01234567-9",
-            "J-12345678",  # falta dígito verificador
-            "J-1234567-9",  # menos de 8 dígitos
-            "X-12345678-9",
+            "V-32145380",  # con guion no permitido
+            "J-00012345-6",  # con guiones no permitido
+            "V01234567",  # natural con cero delante
+            "E0012345",  # natural con cero delante
+            "V12345",  # menos de 6 dígitos
+            "J12345678",  # menos de 9 dígitos
+            "G12345678901",  # más de 10 dígitos
+            "X123456789",  # prefijo inválido
         ):
             with self.assertRaises(ValueError, msg=f"Should reject owner doc {bad!r}"):
                 normalize_owner_document(bad)

@@ -12,6 +12,7 @@
   "auto_calculate_aliquots",
   "column_break_batch",
   "source_note",
+  "erpnext_journal_entry",
   "totals_section",
   "total_units_receivable_usd",
   "total_units_credit_usd",
@@ -64,6 +65,15 @@
    "fieldname": "source_note",
    "fieldtype": "Small Text",
    "label": "Fuente / Acta de Conciliación"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "erpnext_journal_entry",
+   "fieldtype": "Link",
+   "label": "Asiento Contable ERPNext",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
   },
   {
    "fieldname": "totals_section",

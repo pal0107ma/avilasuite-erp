@@ -15,7 +15,15 @@ local schema = {
         timeout_ms = { type = "integer", minimum = 500, default = 5000 },
         ssl_verify = { type = "boolean", default = false },
         allow_local_dev_fallback = { type = "boolean", default = false },
-        local_dev_fallback_site = { type = "string", default = "" }
+        local_dev_fallback_site = { type = "string", default = "" },
+        token_source = {
+            type = "string",
+            enum = { "access_token", "original_subject_token" },
+            default = "access_token"
+        },
+        scope_cache_by_subject = { type = "boolean", default = false },
+        skip_cache = { type = "boolean", default = false },
+        enable_rest_resource_rewrite = { type = "boolean", default = true }
     },
     required = { "central_resolve_base_url" }
 }
@@ -207,14 +215,22 @@ local function query_central(conf, api_host, access_token)
 end
 
 function _M.rewrite(conf, ctx)
-    local access_token = core.request.header(ctx, "X-Access-Token")
-    if type(access_token) ~= "string" or access_token == "" then
+    local resolve_token
+    if conf.token_source == "original_subject_token" then
+        resolve_token = ctx.original_subject_token
+    else
+        resolve_token = core.request.header(ctx, "X-Access-Token")
+    end
+
+    if type(resolve_token) ~= "string" or resolve_token == "" then
         return json_error(401, "MISSING_ACCESS_TOKEN", "Falta token JWT verificado en el gateway.")
     end
 
-    local rest_status, rest_body = apply_rest_resource_rewrite(ctx)
-    if rest_status then
-        return rest_status, rest_body
+    if conf.enable_rest_resource_rewrite ~= false then
+        local rest_status, rest_body = apply_rest_resource_rewrite(ctx)
+        if rest_status then
+            return rest_status, rest_body
+        end
     end
 
     local api_host = sanitize_host(ctx.var.http_host)
@@ -222,11 +238,40 @@ function _M.rewrite(conf, ctx)
         return json_error(400, "INVALID_HOST", "Cabecera Host inválida.")
     end
 
-    local payload = decode_jwt_payload(access_token)
+    if conf.skip_cache then
+        local resolved_site, status, passthrough_body = query_central(conf, api_host, resolve_token)
+        if resolved_site then
+            apply_resolved_site(ctx, resolved_site, "BYPASS")
+            return
+        end
+        if status == 401 or status == 403 or status == 404 then
+            core.response.set_header("Content-Type", "application/json; charset=utf-8")
+            return status, passthrough_body or cjson.encode({
+                error = "Forbidden",
+                code = "CONDOMINIUM_RESOLUTION_REJECTED",
+                message = "El condominio no está autorizado o no existe en el Sistema Central."
+            })
+        end
+        if conf.allow_local_dev_fallback and type(conf.local_dev_fallback_site) == "string" and conf.local_dev_fallback_site ~= "" then
+            core.log.warn("condo-site-resolver Central unavailable (skip_cache); using local_dev_fallback_site=", conf.local_dev_fallback_site)
+            apply_resolved_site(ctx, conf.local_dev_fallback_site, "DEV_FALLBACK")
+            return
+        end
+        return json_error(
+            502,
+            "CENTRAL_DISCOVERY_UNAVAILABLE",
+            "No se pudo resolver el Site del condominio contra el Sistema Central."
+        )
+    end
+
+    local payload = decode_jwt_payload(resolve_token)
     local iss = (payload and type(payload.iss) == "string" and payload.iss) or "unknown"
+    local sub = (payload and type(payload.sub) == "string" and payload.sub) or "unknown"
 
     local cache = ngx.shared.condo_site_cache
-    local cache_key = sha256_hex(iss .. "|" .. api_host)
+    local cache_scope = conf.scope_cache_by_subject and (iss .. "|" .. sub .. "|" .. api_host)
+        or (iss .. "|" .. api_host)
+    local cache_key = sha256_hex(cache_scope)
 
     if cache then
         local cached_site = cache:get(cache_key)
@@ -271,7 +316,7 @@ function _M.rewrite(conf, ctx)
         end
     end
 
-    local resolved_site, status, passthrough_body = query_central(conf, api_host, access_token)
+    local resolved_site, status, passthrough_body = query_central(conf, api_host, resolve_token)
     if resolved_site then
         if cache then
             local ttl = conf.cache_ttl or 120

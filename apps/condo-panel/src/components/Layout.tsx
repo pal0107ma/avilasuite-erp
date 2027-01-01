@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import {
   AppBar,
@@ -14,15 +14,20 @@ import {
   ListItemText,
   Stack,
   Toolbar,
-  Typography
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme
 } from "@mui/material";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AssessmentIcon from "@mui/icons-material/Assessment";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import BadgeIcon from "@mui/icons-material/Badge";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import LogoutIcon from "@mui/icons-material/Logout";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
 import MenuIcon from "@mui/icons-material/Menu";
 import PaymentsIcon from "@mui/icons-material/Payments";
 import PeopleIcon from "@mui/icons-material/People";
@@ -31,6 +36,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import { useAuth } from "../auth/AuthContext";
 import { useCondo } from "../context/CondoContext";
 import { useCondoDiscovery } from "../context/CondoDiscoveryContext";
+import { AiCopilotDrawer, COPILOT_DRAWER_WIDTH } from "./AiCopilotDrawer";
 
 const DRAWER_WIDTH = 256;
 
@@ -41,6 +47,7 @@ const NAV_ITEMS = [
   { label: "Gastos y Cierre", path: "/settlements", icon: <ReceiptLongIcon /> },
   { label: "Cobranza y Morosidad", path: "/collections", icon: <PaymentsIcon /> },
   { label: "Tesorería y Fondos", path: "/treasury", icon: <AccountBalanceIcon /> },
+  { label: "Contabilidad", path: "/accounting", icon: <MenuBookIcon /> },
   { label: "Nómina y LOTTT", path: "/payroll", icon: <BadgeIcon /> },
   { label: "Reportes Asamblea", path: "/reports", icon: <AssessmentIcon /> },
   { label: "Configuración", path: "/settings", icon: <SettingsIcon /> }
@@ -48,10 +55,24 @@ const NAV_ITEMS = [
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user, launcherUrl, logout } = useAuth();
-  const { context } = useCondo();
+  const { context, aiStatus } = useCondo();
   const { condominium: discovered, isLocalFallback } = useCondoDiscovery();
   const location = useLocation();
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up("lg"));
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [copilotOpen, setCopilotOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCopilotOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const condoTitle =
     discovered?.name || context?.condominium.condominium_name || "Panel del Condominio";
@@ -129,6 +150,8 @@ export function Layout({ children }: { children: ReactNode }) {
     </Box>
   );
 
+  const rightOffset = isDesktop && copilotOpen ? COPILOT_DRAWER_WIDTH : 0;
+
   return (
     <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: "background.default" }}>
       <AppBar
@@ -136,10 +159,17 @@ export function Layout({ children }: { children: ReactNode }) {
         color="inherit"
         elevation={0}
         sx={{
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          width: {
+            md: `calc(100% - ${DRAWER_WIDTH}px - ${rightOffset}px)`
+          },
           ml: { md: `${DRAWER_WIDTH}px` },
+          mr: { lg: `${rightOffset}px` },
           borderBottom: "1px solid #E1E8EC",
-          bgcolor: "background.paper"
+          bgcolor: "background.paper",
+          transition: theme.transitions.create(["width", "margin"], {
+            easing: theme.transitions.easing.sharp,
+            duration: theme.transitions.duration.shorter
+          })
         }}
       >
         <Toolbar>
@@ -168,6 +198,17 @@ export function Layout({ children }: { children: ReactNode }) {
 
           <Box sx={{ flexGrow: 1 }} />
           <Stack direction="row" spacing={1.5} alignItems="center">
+            <Tooltip title="Abrir Copiloto IA (Ctrl+K)">
+              <Button
+                size="small"
+                variant={copilotOpen ? "contained" : "outlined"}
+                color="primary"
+                startIcon={<AutoAwesomeIcon />}
+                onClick={() => setCopilotOpen((prev) => !prev)}
+              >
+                {aiStatus?.configured ? "Asistente IA" : "Asistente IA"}
+              </Button>
+            </Tooltip>
             <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
               {user?.profile.email || user?.profile.preferred_username}
             </Typography>
@@ -218,11 +259,17 @@ export function Layout({ children }: { children: ReactNode }) {
           flexGrow: 1,
           p: { xs: 2, md: 3.5 },
           mt: 8,
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` }
+          minWidth: 0
         }}
       >
         {children}
       </Box>
+
+      <AiCopilotDrawer
+        open={copilotOpen}
+        onClose={() => setCopilotOpen(false)}
+        isDesktop={isDesktop}
+      />
     </Box>
   );
 }

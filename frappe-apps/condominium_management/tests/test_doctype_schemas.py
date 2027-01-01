@@ -21,6 +21,8 @@ EXPECTED_DOCTYPES = {
     "Condominium Fund",
     "Exchange Rate Snapshot",
     "Condominium Expense",
+    "Condominium Expense Installment",
+    "Recurring Expense Template",
     "Monthly Settlement Expense",
     "Monthly Settlement Line",
     "Monthly Settlement",
@@ -29,6 +31,7 @@ EXPECTED_DOCTYPES = {
     "Treasury Movement",
     "Condominium Payment Allocation",
     "Condominium Payment",
+    "Owner Payment Report",
     "Opening Balance Batch",
     "Payroll Concept",
     "Condominium Worker Concept",
@@ -39,6 +42,8 @@ EXPECTED_DOCTYPES = {
     "Condominium Payroll Run Line",
     "Condominium Payroll Run",
     "Labor Liability Movement",
+    "AI Billing Period",
+    "AI Usage Event",
 }
 
 EXTERNAL_ERPNEXT_DOCTYPES = {
@@ -49,6 +54,7 @@ EXTERNAL_ERPNEXT_DOCTYPES = {
     "Employee",
     "Letter Head",
     "Purchase Invoice",
+    "Journal Entry",
     "Supplier",
 }
 
@@ -136,7 +142,9 @@ class TestDoctypeSchemas(unittest.TestCase):
             "Condominium Fund",
             "Treasury Account",
             "Condominium Notice",
+            "Owner Payment Report",
             "Exchange Rate Snapshot",
+            "AI Usage Event",
         }
         for dt_name in uuid_doctypes:
             self.assertEqual(

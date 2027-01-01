@@ -125,6 +125,27 @@ class MinioStorageService:
             )
         )
 
+    def get_object_bytes(
+        self,
+        object_key: str,
+        bucket_kind: str = "files",
+    ) -> tuple[bytes, str]:
+        """Descarga los bytes y el Content-Type de un objeto desde MinIO/S3."""
+        cleaned_key = object_key.lstrip("/")
+        if not cleaned_key:
+            raise ValueError("object_key no puede estar vacío.")
+        bucket = self.bucket_for(bucket_kind)
+        try:
+            resp = self._client().get_object(Bucket=bucket, Key=cleaned_key)
+        except Exception as exc:
+            err_code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
+            if err_code in {"NoSuchKey", "404", "NotFound"}:
+                raise FileNotFoundError(f"El archivo '{cleaned_key}' no existe en MinIO.") from exc
+            raise
+        body = resp["Body"].read()
+        content_type = str(resp.get("ContentType") or "application/octet-stream")
+        return body, content_type
+
     def delete_object(self, object_key: str, bucket_kind: str = "files") -> None:
         cleaned_key = object_key.lstrip("/")
         if not cleaned_key:

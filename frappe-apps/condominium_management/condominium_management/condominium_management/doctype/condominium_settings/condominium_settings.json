@@ -26,6 +26,7 @@
   "column_break_erpnext",
   "default_income_account",
   "default_reserve_account",
+  "accounting_locked_until",
   "storage_section",
   "minio_endpoint",
   "minio_files_bucket",
@@ -48,7 +49,13 @@
   "bcv_rate_api_url",
   "column_break_bcv_sync",
   "bcv_last_sync_at",
-  "bcv_last_sync_status"
+  "bcv_last_sync_status",
+  "ai_section",
+  "ai_enabled",
+  "ai_extra_budget_usd",
+  "column_break_ai",
+  "ai_base_monthly_tokens_override",
+  "ai_daily_limit"
  ],
  "fields": [
   {
@@ -184,6 +191,11 @@
    "options": "Account"
   },
   {
+   "fieldname": "accounting_locked_until",
+   "fieldtype": "Date",
+   "label": "Período Contable Bloqueado Hasta"
+  },
+  {
    "fieldname": "storage_section",
    "fieldtype": "Section Break",
    "label": "Almacenamiento MinIO S3 (Overrides Opcionales)"
@@ -313,6 +325,43 @@
    "fieldtype": "Data",
    "label": "Estado Última Sincronización",
    "read_only": 1
+  },
+  {
+   "fieldname": "ai_section",
+   "fieldtype": "Section Break",
+   "label": "Asistente de Inteligencia Artificial"
+  },
+  {
+   "default": "1",
+   "fieldname": "ai_enabled",
+   "fieldtype": "Check",
+   "label": "Habilitar Asistente de IA en el Panel"
+  },
+  {
+   "default": "0",
+   "description": "Tope mensual en USD para consumo adicional de IA (análisis avanzados o excedente sobre el cupo base). En 0 nunca se generan cargos adicionales.",
+   "fieldname": "ai_extra_budget_usd",
+   "fieldtype": "Currency",
+   "label": "Tope Mensual de Crédito Adicional IA (USD)"
+  },
+  {
+   "fieldname": "column_break_ai",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Cupo base mensual sincronizado desde ÁvilaSuite Central (0 = usa el valor por defecto del servidor: 5.000.000 tokens).",
+   "fieldname": "ai_base_monthly_tokens_override",
+   "fieldtype": "Int",
+   "label": "Cupo Base Mensual IA (Tokens)",
+   "read_only": 1
+  },
+  {
+   "default": "500",
+   "description": "Salvaguarda anti-bucle interna: cantidad máxima de solicitudes IA por día.",
+   "fieldname": "ai_daily_limit",
+   "fieldtype": "Int",
+   "label": "Salvaguarda Diaria de Consultas IA"
   }
  ],
  "issingle": 1,

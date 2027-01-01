@@ -8,6 +8,7 @@ from frappe.model.document import Document
 from frappe.utils import nowdate
 
 from condominium_management.condominium_management.doctype.condominium_payroll_run.condominium_payroll_run import (
+    get_worker_monthly_integral_bonuses_usd,
     resolve_payroll_fund,
 )
 from condominium_management.condominium_management.doctype.condominium_settings.condominium_settings import (
@@ -16,11 +17,17 @@ from condominium_management.condominium_management.doctype.condominium_settings.
 from condominium_management.condominium_management.doctype.exchange_rate_snapshot.exchange_rate_snapshot import (
     get_latest_exchange_rate,
 )
+from condominium_management.services.erpnext_accounting import (
+    assert_accounting_period_open,
+    cancel_linked_journal_entry,
+    post_labor_liability_journal_entry,
+)
 from condominium_management.services.labor_liability import (
     calculate_additional_seniority_amount,
     calculate_final_settlement,
     calculate_prestaciones_interest,
     calculate_quarterly_guarantee,
+    derive_default_reference_period,
     validate_prestaciones_advance,
 )
 from condominium_management.services.money import (
@@ -77,6 +84,7 @@ class LaborLiabilityMovement(Document):
         return None
 
     def validate(self) -> None:
+        assert_accounting_period_open(self.movement_date, f"el movimiento laboral {self.name or ''}".strip())
         if not self.worker:
             frappe.throw("Debe indicar el trabajador.")
         worker = frappe.get_doc("Condominium Worker", self.worker)
@@ -95,16 +103,41 @@ class LaborLiabilityMovement(Document):
         base_monthly_usd = worker.get_base_monthly_usd(
             exchange_rate_usd_ves=rate, as_of_date=str(self.movement_date)
         )
+        monthly_integral_bonuses_usd = get_worker_monthly_integral_bonuses_usd(worker, rate)
         completed_years = compute_completed_service_years(worker.hire_date, self.movement_date)
         integral = compute_integral_daily_salary(
             base_monthly_usd=base_monthly_usd,
             completed_years=completed_years,
             params=params,
             profit_sharing_days_override=int(worker.profit_sharing_days_override or 0),
+            monthly_integral_bonuses_usd=monthly_integral_bonuses_usd,
         )
         self.daily_integral_salary_usd = float(integral.daily_integral_usd)
 
         mtype = self.movement_type
+        # Período de referencia antiduplicados para provisiones periódicas
+        if mtype in ("Provisión Trimestral", "Días Adicionales", "Intereses Prestaciones"):
+            ref_period = (getattr(self, "reference_period", None) or "").strip().upper()
+            if not ref_period:
+                ref_period = derive_default_reference_period(mtype, self.movement_date, completed_years)
+            self.reference_period = ref_period
+            if ref_period:
+                dup = frappe.db.get_value(
+                    "Labor Liability Movement",
+                    {
+                        "worker": self.worker,
+                        "movement_type": mtype,
+                        "reference_period": ref_period,
+                        "docstatus": 1,
+                        "name": ["!=", self.name or ""],
+                    },
+                    "name",
+                )
+                if dup:
+                    frappe.throw(
+                        f"Ya existe un movimiento '{mtype}' para {worker.full_name} en el período "
+                        f"'{ref_period}' ({dup})."
+                    )
         if mtype == "Provisión Trimestral":
             days = int(self.days_applied or params.guarantee_days_per_quarter)
             self.days_applied = days
@@ -186,6 +219,7 @@ class LaborLiabilityMovement(Document):
 
         elif mtype == "Liquidación Final":
             fund_cash = _get_fund_cash_usd(self.fund, rate)
+            reason = (getattr(self, "termination_reason", None) or "Renuncia").strip() or "Renuncia"
             res = calculate_final_settlement(
                 hire_date=worker.hire_date,
                 termination_date=self.movement_date,
@@ -195,13 +229,17 @@ class LaborLiabilityMovement(Document):
                 accumulated_advances_usd=worker.accumulated_advances_usd,
                 accumulated_vacation_provision_usd=worker.accumulated_vacation_provision_usd,
                 accumulated_profit_sharing_provision_usd=worker.accumulated_profit_sharing_provision_usd,
+                monthly_integral_bonuses_usd=monthly_integral_bonuses_usd,
                 profit_sharing_days_override=int(worker.profit_sharing_days_override or 0),
                 available_fund_cash_usd=fund_cash,
                 params=params,
+                termination_reason=reason,
             )
+            self.termination_reason = res.termination_reason
             self.retroactive_prestaciones_usd = float(res.retroactive_prestaciones_usd)
             self.selected_regime = res.selected_regime
             self.applicable_prestaciones_usd = float(res.applicable_prestaciones_usd)
+            self.indemnification_usd = float(res.indemnification_usd)
             self.fractional_vacation_usd = float(res.fractional_vacation_usd)
             self.fractional_profit_sharing_usd = float(res.fractional_profit_sharing_usd)
             self.amount_usd = float(res.net_settlement_usd)
@@ -345,6 +383,8 @@ class LaborLiabilityMovement(Document):
                 reference_number=self.reference_number,
             )
 
+        post_labor_liability_journal_entry(self)
+
     def register_disbursement(
         self,
         treasury_account: str | None = None,
@@ -401,6 +441,7 @@ class LaborLiabilityMovement(Document):
         return tm
 
     def before_cancel(self) -> None:
+        assert_accounting_period_open(self.movement_date, f"el movimiento laboral {self.name}")
         if self.treasury_movement:
             tm_status = frappe.db.get_value("Treasury Movement", self.treasury_movement, "docstatus")
             if tm_status == 1:
@@ -511,3 +552,5 @@ class LaborLiabilityMovement(Document):
                 },
             )
             _adjust_fund_accounting(self.fund, quantize_money(g + i + v + p - a))
+
+        cancel_linked_journal_entry("Labor Liability Movement", self.name, self.erpnext_journal_entry)

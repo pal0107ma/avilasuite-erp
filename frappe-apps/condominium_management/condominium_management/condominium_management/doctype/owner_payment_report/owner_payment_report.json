@@ -1,0 +1,345 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-26 11:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity_section",
+  "status",
+  "unit",
+  "unit_code_snapshot",
+  "condominium_owner",
+  "column_break_identity",
+  "owner_name_snapshot",
+  "submitted_by_cedula",
+  "submitted_at",
+  "payment_section",
+  "payment_type",
+  "payment_date",
+  "payment_method",
+  "treasury_account",
+  "column_break_payment",
+  "currency",
+  "amount_original",
+  "exchange_rate",
+  "amount_usd_estimated",
+  "support_section",
+  "reference_number",
+  "target_notice",
+  "target_units_json",
+  "receipt_s3_key",
+  "receipt_sha256",
+  "owner_notes",
+  "review_section",
+  "reviewed_by",
+  "reviewed_at",
+  "approved_payment",
+  "approved_payments_json",
+  "column_break_review",
+  "review_notes",
+  "rejection_reason",
+  "reversal_reason",
+  "ai_section",
+  "ai_match_status",
+  "ai_confidence",
+  "ai_analyzed_at",
+  "column_break_ai",
+  "ai_summary",
+  "ai_verification_json"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "Identidad y Estado del Reporte"
+  },
+  {
+   "default": "Pendiente",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Estado",
+   "options": "Borrador\nPendiente\nAprobado\nRechazado\nAnulado\nRevertido",
+   "reqd": 1
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Unidad",
+   "options": "Condominium Unit",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "unit.unit_code",
+   "fieldname": "unit_code_snapshot",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Código de Unidad",
+   "read_only": 1
+  },
+  {
+   "fieldname": "condominium_owner",
+   "fieldtype": "Link",
+   "label": "Propietario",
+   "options": "Condominium Owner",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "condominium_owner.full_name",
+   "fieldname": "owner_name_snapshot",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nombre Propietario",
+   "read_only": 1
+  },
+  {
+   "fieldname": "submitted_by_cedula",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Cédula del Reportante",
+   "reqd": 1
+  },
+  {
+   "fieldname": "submitted_at",
+   "fieldtype": "Datetime",
+   "label": "Fecha de Envío",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_section",
+   "fieldtype": "Section Break",
+   "label": "Detalle del Pago o Abono Reportado"
+  },
+  {
+   "default": "Comprobante",
+   "fieldname": "payment_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Tipo de Pago",
+   "options": "Comprobante\nPago Total\nAbono"
+  },
+  {
+   "fieldname": "payment_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Fecha del Pago"
+  },
+  {
+   "fieldname": "payment_method",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Método de Pago",
+   "options": "\nPago Móvil\nTransferencia\nEfectivo\nZelle\nBinance\nUSDT"
+  },
+  {
+   "fieldname": "treasury_account",
+   "fieldtype": "Link",
+   "label": "Cuenta Destino (Tesorería)",
+   "options": "Treasury Account"
+  },
+  {
+   "fieldname": "column_break_payment",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Moneda",
+   "options": "\nUSD\nVES"
+  },
+  {
+   "default": "0",
+   "fieldname": "amount_original",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Monto Reportado",
+   "precision": "2"
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Tasa USD/VES Referencial",
+   "precision": "6"
+  },
+  {
+   "default": "0",
+   "fieldname": "amount_usd_estimated",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Equivalente Estimado (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "support_section",
+   "fieldtype": "Section Break",
+   "label": "Soporte y Referencia"
+  },
+  {
+   "fieldname": "reference_number",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "N° de Referencia"
+  },
+  {
+   "fieldname": "target_notice",
+   "fieldtype": "Link",
+   "label": "Aviso Sugerido (Opcional)",
+   "options": "Condominium Notice"
+  },
+  {
+   "fieldname": "target_units_json",
+   "fieldtype": "Long Text",
+   "label": "Unidades Cubiertas (JSON)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "receipt_s3_key",
+   "fieldtype": "Data",
+   "label": "Clave S3 Comprobante (MinIO)",
+   "length": 255
+  },
+  {
+   "fieldname": "receipt_sha256",
+   "fieldtype": "Data",
+   "label": "Huella SHA-256 del Comprobante",
+   "length": 64,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "owner_notes",
+   "fieldtype": "Small Text",
+   "label": "Observaciones del Propietario"
+  },
+  {
+   "fieldname": "review_section",
+   "fieldtype": "Section Break",
+   "label": "Validación de la Administradora"
+  },
+  {
+   "fieldname": "reviewed_by",
+   "fieldtype": "Data",
+   "label": "Validado Por",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reviewed_at",
+   "fieldtype": "Datetime",
+   "label": "Fecha de Validación",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_payment",
+   "fieldtype": "Link",
+   "label": "Pago Contabilizado",
+   "no_copy": 1,
+   "options": "Condominium Payment",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_payments_json",
+   "fieldtype": "Long Text",
+   "label": "Pagos Contabilizados (Multipropiedad JSON)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_review",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "review_notes",
+   "fieldtype": "Small Text",
+   "label": "Notas de Validación"
+  },
+  {
+   "fieldname": "rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Motivo de Rechazo"
+  },
+  {
+   "fieldname": "reversal_reason",
+   "fieldtype": "Small Text",
+   "label": "Motivo de Reversión",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ai_section",
+   "fieldtype": "Section Break",
+   "label": "Verificación Asistida por IA"
+  },
+  {
+   "default": "Sin analizar",
+   "fieldname": "ai_match_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Estado Verificación IA",
+   "options": "Sin analizar\nCoincide\nRevisar",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "ai_confidence",
+   "fieldtype": "Float",
+   "label": "Confianza IA (0-1)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ai_analyzed_at",
+   "fieldtype": "Datetime",
+   "label": "Fecha Análisis IA",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_ai",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "ai_summary",
+   "fieldtype": "Small Text",
+   "label": "Resumen Verificación IA",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ai_verification_json",
+   "fieldtype": "Long Text",
+   "label": "Detalle Verificación IA (JSON)",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-26 11:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Condominium Management",
+ "name": "Owner Payment Report",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

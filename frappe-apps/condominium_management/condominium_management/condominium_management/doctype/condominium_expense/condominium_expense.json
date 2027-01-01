@@ -9,7 +9,10 @@
   "period_key",
   "expense_date",
   "expense_type",
+  "allocation_basis",
+  "target_tower",
   "target_unit",
+  "apply_reserve_fund",
   "column_break_class",
   "category",
   "supplier",
@@ -21,13 +24,29 @@
   "exchange_rate",
   "column_break_amounts",
   "amount_usd",
+  "paid_usd",
+  "outstanding_usd",
+  "payment_status",
   "fund",
+  "charge_to_fund",
+  "exclude_from_settlement",
   "treasury_account",
   "payment_movement",
+  "special_cases_section",
+  "is_deferred",
+  "installment_count",
+  "installments",
+  "reimbursement_section",
+  "is_reimbursement",
+  "reimbursement_unit",
+  "reimbursement_person_name",
+  "reimbursement_mode",
   "details_section",
   "description",
   "receipt_s3_key",
+  "recurring_template",
   "purchase_invoice",
+  "erpnext_journal_entry",
   "settled_in",
   "amended_from"
  ],
@@ -63,11 +82,30 @@
    "reqd": 1
   },
   {
+   "default": "Alícuota",
+   "fieldname": "allocation_basis",
+   "fieldtype": "Select",
+   "label": "Criterio de Prorrateo",
+   "options": "Alícuota\nPartes Iguales\nPor Torre (Alícuota)\nPor Torre (Partes Iguales)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "target_tower",
+   "fieldtype": "Data",
+   "label": "Torre / Bloque Objetivo"
+  },
+  {
    "depends_on": "eval:doc.expense_type=='Exclusivo'",
    "fieldname": "target_unit",
    "fieldtype": "Link",
    "label": "Unidad Exclusiva",
    "options": "Condominium Unit"
+  },
+  {
+   "default": "1",
+   "fieldname": "apply_reserve_fund",
+   "fieldtype": "Check",
+   "label": "Aplica Aporte al Fondo de Reserva"
   },
   {
    "fieldname": "column_break_class",
@@ -138,10 +176,53 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "paid_usd",
+   "fieldtype": "Currency",
+   "label": "Pagado Acumulado (USD)",
+   "no_copy": 1,
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "outstanding_usd",
+   "fieldtype": "Currency",
+   "label": "Pendiente por Pagar (USD)",
+   "no_copy": 1,
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Por Pagar",
+   "fieldname": "payment_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Estado de Pago",
+   "no_copy": 1,
+   "options": "Por Pagar\nParcial\nPagado",
+   "read_only": 1
+  },
+  {
    "fieldname": "fund",
    "fieldtype": "Link",
    "label": "Fondo Asociado (Opcional)",
    "options": "Condominium Fund"
+  },
+  {
+   "default": "0",
+   "fieldname": "charge_to_fund",
+   "fieldtype": "Check",
+   "label": "Ejecutar con Cargo al Fondo"
+  },
+  {
+   "default": "0",
+   "fieldname": "exclude_from_settlement",
+   "fieldtype": "Check",
+   "label": "Excluir del Recibo Mensual"
   },
   {
    "fieldname": "treasury_account",
@@ -158,6 +239,62 @@
    "read_only": 1
   },
   {
+   "fieldname": "special_cases_section",
+   "fieldtype": "Section Break",
+   "label": "Diferimiento en Cuotas Mensuales"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_deferred",
+   "fieldtype": "Check",
+   "label": "Diferir Cobro en Cuotas Mensuales"
+  },
+  {
+   "default": "1",
+   "depends_on": "eval:doc.is_deferred==1",
+   "fieldname": "installment_count",
+   "fieldtype": "Int",
+   "label": "Cantidad de Cuotas"
+  },
+  {
+   "depends_on": "eval:doc.is_deferred==1",
+   "fieldname": "installments",
+   "fieldtype": "Table",
+   "label": "Cronograma de Cuotas por Periodo",
+   "options": "Condominium Expense Installment"
+  },
+  {
+   "fieldname": "reimbursement_section",
+   "fieldtype": "Section Break",
+   "label": "Reembolso a Propietario / Junta"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_reimbursement",
+   "fieldtype": "Check",
+   "label": "Es Reembolso a Propietario / Junta"
+  },
+  {
+   "depends_on": "eval:doc.is_reimbursement==1",
+   "fieldname": "reimbursement_unit",
+   "fieldtype": "Link",
+   "label": "Unidad del Propietario",
+   "options": "Condominium Unit"
+  },
+  {
+   "depends_on": "eval:doc.is_reimbursement==1",
+   "fieldname": "reimbursement_person_name",
+   "fieldtype": "Data",
+   "label": "Beneficiario del Reembolso"
+  },
+  {
+   "depends_on": "eval:doc.is_reimbursement==1",
+   "fieldname": "reimbursement_mode",
+   "fieldtype": "Select",
+   "label": "Modo de Reembolso",
+   "options": "\nTesorería\nSaldo a Favor"
+  },
+  {
    "fieldname": "details_section",
    "fieldtype": "Section Break",
    "label": "Detalle y Trazabilidad"
@@ -169,15 +306,34 @@
    "reqd": 1
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "receipt_s3_key",
    "fieldtype": "Data",
-   "label": "Clave S3 Comprobante (MinIO)"
+   "label": "Clave S3 Comprobante (MinIO)",
+   "length": 255
+  },
+  {
+   "fieldname": "recurring_template",
+   "fieldtype": "Link",
+   "label": "Plantilla Recurrente Origen",
+   "no_copy": 1,
+   "options": "Recurring Expense Template",
+   "read_only": 1
   },
   {
    "fieldname": "purchase_invoice",
    "fieldtype": "Link",
    "label": "Purchase Invoice ERPNext (Opcional)",
    "options": "Purchase Invoice"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "erpnext_journal_entry",
+   "fieldtype": "Link",
+   "label": "Asiento Contable ERPNext",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
   },
   {
    "fieldname": "settled_in",
@@ -199,7 +355,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-20 10:00:00.000000",
+ "modified": "2026-12-26 16:20:00.000000",
  "modified_by": "Administrator",
  "module": "Condominium Management",
  "name": "Condominium Expense",

@@ -17,6 +17,7 @@ import { Layout } from "./components/Layout";
 import { NotificationProvider } from "./components/NotificationContext";
 import { CondoProvider } from "./context/CondoContext";
 import { CondoDiscoveryProvider, useCondoDiscovery } from "./context/CondoDiscoveryContext";
+import { AccountingPage } from "./pages/AccountingPage";
 import { CollectionsPage } from "./pages/CollectionsPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { OwnerDetailPage } from "./pages/OwnerDetailPage";
@@ -97,6 +98,7 @@ function DiscoveredRoutes() {
           <Route path="/settlements" element={<SettlementsPage />} />
           <Route path="/collections" element={<CollectionsPage />} />
           <Route path="/treasury" element={<TreasuryPage />} />
+          <Route path="/accounting" element={<AccountingPage />} />
           <Route path="/payroll" element={<PayrollPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<SettingsPage />} />

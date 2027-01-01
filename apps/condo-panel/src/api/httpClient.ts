@@ -97,9 +97,12 @@ export function getErpClient(): AxiosInstance {
 
   client.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
     const token = await getBearerToken();
+    config.headers = config.headers ?? {};
     if (token) {
-      config.headers = config.headers ?? {};
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    if (config.data instanceof FormData) {
+      delete config.headers["Content-Type"];
     }
     return config;
   });
@@ -118,6 +121,15 @@ export function getErpClient(): AxiosInstance {
           return client.request(originalConfig);
         }
         notifyAuthExpired();
+      }
+
+      if (error.response?.data instanceof Blob && error.response.data.type.includes("json")) {
+        try {
+          const text = await error.response.data.text();
+          error.response.data = JSON.parse(text);
+        } catch {
+          // Mantener el Blob original si no es JSON válido
+        }
       }
 
       const normalized = normalizeAxiosError(error);

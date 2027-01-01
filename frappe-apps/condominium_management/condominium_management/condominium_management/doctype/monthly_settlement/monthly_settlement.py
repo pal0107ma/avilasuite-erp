@@ -12,7 +12,13 @@ from condominium_management.condominium_management.doctype.unit_ownership.unit_o
     get_active_owners_map,
 )
 from condominium_management.services.aliquot import calculate_aliquots_by_area
+from condominium_management.services.erpnext_accounting import (
+    assert_accounting_period_open,
+    cancel_linked_journal_entry,
+    post_settlement_journal_entry,
+)
 from condominium_management.services.money import (
+    ZERO,
     quantize_money,
     quantize_rate,
     to_decimal,
@@ -25,6 +31,147 @@ from condominium_management.services.settlement_engine import (
     SettlementUnitInput,
     calculate_monthly_settlement,
 )
+
+
+def _collect_settleable_expense_rows(period_key: str) -> tuple[list[dict], list[dict]]:
+    """Recopila gastos directos + cuotas diferidas pendientes del periodo, y gastos excluidos (cargo a fondo)."""
+    cleaned_period = period_key.strip()
+
+    # 1. Gastos directos no diferidos y no excluidos del recibo
+    direct_rows = frappe.get_all(
+        "Condominium Expense",
+        filters={
+            "period_key": cleaned_period,
+            "docstatus": 1,
+            "settled_in": ["in", ["", None]],
+            "is_deferred": 0,
+            "exclude_from_settlement": 0,
+        },
+        fields=[
+            "name",
+            "expense_date",
+            "description",
+            "expense_type",
+            "allocation_basis",
+            "target_tower",
+            "apply_reserve_fund",
+            "category",
+            "target_unit",
+            "original_currency",
+            "original_amount",
+            "amount_usd",
+        ],
+        order_by="expense_date asc, name asc",
+    )
+
+    combined: list[dict] = []
+    for row in direct_rows:
+        combined.append(
+            {
+                "name": row["name"],
+                "expense_installment": None,
+                "installment_label": "",
+                "expense_date": str(row.get("expense_date") or ""),
+                "description": row["description"],
+                "expense_type": row["expense_type"],
+                "allocation_basis": row.get("allocation_basis") or "Alícuota",
+                "target_tower": row.get("target_tower") or "",
+                "apply_reserve_fund": (
+                    int(row["apply_reserve_fund"])
+                    if row.get("apply_reserve_fund") is not None
+                    else (1 if row["expense_type"] == "Común" else 0)
+                ),
+                "category": row.get("category") or "",
+                "target_unit": row.get("target_unit"),
+                "original_currency": row.get("original_currency") or "USD",
+                "original_amount": row.get("original_amount"),
+                "amount_usd": row["amount_usd"],
+            }
+        )
+
+    # 2. Cuotas diferidas correspondientes a este periodo
+    installment_rows = frappe.get_all(
+        "Condominium Expense Installment",
+        filters={
+            "parenttype": "Condominium Expense",
+            "period_key": cleaned_period,
+            "settled_in": ["in", ["", None]],
+        },
+        fields=[
+            "name",
+            "parent",
+            "installment_number",
+            "installment_total",
+            "period_key",
+            "amount_usd",
+        ],
+        order_by="parent asc, installment_number asc",
+    )
+    if installment_rows:
+        parent_names = sorted({r["parent"] for r in installment_rows if r.get("parent")})
+        parents = frappe.get_all(
+            "Condominium Expense",
+            filters={
+                "name": ["in", parent_names],
+                "docstatus": 1,
+                "is_deferred": 1,
+                "exclude_from_settlement": 0,
+            },
+            fields=[
+                "name",
+                "expense_date",
+                "description",
+                "expense_type",
+                "allocation_basis",
+                "target_tower",
+                "apply_reserve_fund",
+                "category",
+                "target_unit",
+            ],
+        )
+        parent_map = {p["name"]: p for p in parents}
+        for inst in installment_rows:
+            parent = parent_map.get(inst["parent"])
+            if not parent:
+                continue
+            label = f"Cuota {inst['installment_number']}/{inst['installment_total']}"
+            combined.append(
+                {
+                    "name": parent["name"],
+                    "expense_installment": inst["name"],
+                    "installment_label": label,
+                    "expense_date": str(parent.get("expense_date") or ""),
+                    "description": f"{parent['description']} ({label})",
+                    "expense_type": parent["expense_type"],
+                    "allocation_basis": parent.get("allocation_basis") or "Alícuota",
+                    "target_tower": parent.get("target_tower") or "",
+                    "apply_reserve_fund": (
+                        int(parent["apply_reserve_fund"])
+                        if parent.get("apply_reserve_fund") is not None
+                        else (1 if parent["expense_type"] == "Común" else 0)
+                    ),
+                    "category": parent.get("category") or "",
+                    "target_unit": parent.get("target_unit"),
+                    "original_currency": "USD",
+                    "original_amount": inst["amount_usd"],
+                    "amount_usd": inst["amount_usd"],
+                }
+            )
+
+    combined.sort(key=lambda r: (r["expense_date"], r["name"], r["installment_label"]))
+
+    # 3. Gastos del periodo excluidos del recibo por cargo a fondo (informativo)
+    excluded_rows = frappe.get_all(
+        "Condominium Expense",
+        filters={
+            "period_key": cleaned_period,
+            "docstatus": 1,
+            "exclude_from_settlement": 1,
+        },
+        fields=["name", "description", "supplier_name", "fund", "charge_to_fund", "amount_usd"],
+        order_by="expense_date asc, name asc",
+    )
+    return combined, excluded_rows
 
 
 def compute_settlement_preview_for_site(
@@ -60,24 +207,10 @@ def compute_settlement_preview_for_site(
     unit_rows = frappe.get_all(
         "Condominium Unit",
         filters={"status": "Activa"},
-        fields=["name", "unit_code", "area_m2"],
+        fields=["name", "unit_code", "tower_block", "area_m2"],
         order_by="unit_code asc",
     )
-    expense_rows = frappe.get_all(
-        "Condominium Expense",
-        filters={"period_key": period_key.strip(), "docstatus": 1, "settled_in": ["in", ["", None]]},
-        fields=[
-            "name",
-            "description",
-            "expense_type",
-            "category",
-            "target_unit",
-            "original_currency",
-            "original_amount",
-            "amount_usd",
-        ],
-        order_by="expense_date asc, name asc",
-    )
+    expense_rows, excluded_rows = _collect_settleable_expense_rows(period_key)
 
     unit_code_to_id = {row["unit_code"]: row["name"] for row in unit_rows}
     unit_id_to_code = {row["name"]: row["unit_code"] for row in unit_rows}
@@ -96,12 +229,17 @@ def compute_settlement_preview_for_site(
             unit_code=row["unit_code"],
             aliquot_percent=aliquots_by_unit[row["unit_code"]],
             owner_snapshot=format_owners_label(owners_by_unit.get(row["name"])),
+            tower_block=str(row.get("tower_block") or "").strip(),
         )
         for row in unit_rows
     ]
     expenses = [
         SettlementExpenseInput(
-            expense_id=row["name"],
+            expense_id=(
+                f"{row['name']} ({row['installment_label']})"
+                if row.get("installment_label")
+                else row["name"]
+            ),
             description=row["description"],
             expense_type=row["expense_type"],
             category=row.get("category") or "",
@@ -111,6 +249,10 @@ def compute_settlement_preview_for_site(
             original_currency=row.get("original_currency") or "USD",
             original_amount=to_decimal(row.get("original_amount")),
             amount_usd=to_decimal(row["amount_usd"]),
+            allocation_basis=row.get("allocation_basis") or "Alícuota",
+            target_tower=row.get("target_tower") or None,
+            apply_reserve_fund=bool(int(row.get("apply_reserve_fund") or 0)),
+            installment_label=row.get("installment_label") or "",
         )
         for row in expense_rows
     ]
@@ -127,12 +269,20 @@ def compute_settlement_preview_for_site(
     except ValueError as exc:
         frappe.throw(str(exc))
 
+    excluded_total_usd = quantize_money(
+        sum((to_decimal(r.get("amount_usd") or 0) for r in excluded_rows), ZERO)
+    )
+    deferred_installments_count = sum(1 for r in expense_rows if r.get("expense_installment"))
+
     meta = {
         "closing_date": resolved_closing_date,
         "due_date": add_days(resolved_closing_date, int(settings.due_days or 10)),
         "exchange_rate_source": rate_source,
         "exchange_rate_date": rate_date,
         "unit_code_to_id": unit_code_to_id,
+        "excluded_fund_expense_count": len(excluded_rows),
+        "excluded_fund_expense_total_usd": str(excluded_total_usd),
+        "deferred_installments_count": deferred_installments_count,
     }
     return preview, expense_rows, meta
 
@@ -164,6 +314,7 @@ class MonthlySettlement(Document):
             self.populate_preview()
 
     def populate_preview(self) -> None:
+        assert_accounting_period_open(self.closing_date, f"el cierre mensual {self.period_key}")
         preview, expense_rows, meta = compute_settlement_preview_for_site(
             period_key=self.period_key,
             exchange_rate_usd_ves=self.exchange_rate_usd_ves,
@@ -193,7 +344,12 @@ class MonthlySettlement(Document):
                 "expenses",
                 {
                     "expense": row["name"],
+                    "expense_installment": row.get("expense_installment") or "",
+                    "installment_label": row.get("installment_label") or "",
                     "expense_type": row["expense_type"],
+                    "allocation_basis": row.get("allocation_basis") or "Alícuota",
+                    "target_tower": row.get("target_tower") or "",
+                    "apply_reserve_fund": int(row.get("apply_reserve_fund") or 0),
                     "category": row.get("category") or "",
                     "target_unit": row.get("target_unit"),
                     "description": row["description"],
@@ -225,14 +381,26 @@ class MonthlySettlement(Document):
         if not self.expenses or not self.lines:
             frappe.throw("No se puede emitir un cierre mensual sin gastos ni cuotas calculadas.")
 
-        # 1. Bloquear gastos incluidos contra doble liquidación
+        # 1. Bloquear gastos (o cuotas diferidas individuales) contra doble liquidación
         for exp_row in self.expenses:
-            already_settled = frappe.db.get_value("Condominium Expense", exp_row.expense, "settled_in")
-            if already_settled and already_settled != self.name:
-                frappe.throw(
-                    f"El gasto {exp_row.expense} ya fue liquidado en otro cierre ({already_settled})."
+            inst_name = (getattr(exp_row, "expense_installment", None) or "").strip()
+            if inst_name:
+                already_settled = frappe.db.get_value(
+                    "Condominium Expense Installment", inst_name, "settled_in"
                 )
-            frappe.db.set_value("Condominium Expense", exp_row.expense, "settled_in", self.name)
+                if already_settled and already_settled != self.name:
+                    frappe.throw(
+                        f"La cuota {exp_row.installment_label or inst_name} del gasto {exp_row.expense} "
+                        f"ya fue liquidada en otro cierre ({already_settled})."
+                    )
+                frappe.db.set_value("Condominium Expense Installment", inst_name, "settled_in", self.name)
+            else:
+                already_settled = frappe.db.get_value("Condominium Expense", exp_row.expense, "settled_in")
+                if already_settled and already_settled != self.name:
+                    frappe.throw(
+                        f"El gasto {exp_row.expense} ya fue liquidado en otro cierre ({already_settled})."
+                    )
+                frappe.db.set_value("Condominium Expense", exp_row.expense, "settled_in", self.name)
 
         # 2. Emitir avisos inmutables por unidad y actualizar saldo ligado a la unidad (LPH)
         for line in self.lines:
@@ -320,7 +488,19 @@ class MonthlySettlement(Document):
                     float(quantize_money(prev_bal + reserve_amount)),
                 )
 
+        # 4. Contabilizar cierre mensual en ERPNext (Debe CxC / Haber Cuotas + Fondo Reserva)
+        post_settlement_journal_entry(self)
+
+        # 5. Encolar generación de PDFs inmutables en MinIO en segundo plano (sin envío de correos)
+        frappe.enqueue(
+            "condominium_management.services.notice_pdf.generate_settlement_notice_pdfs",
+            settlement_name=self.name,
+            queue="long",
+            enqueue_after_commit=True,
+        )
+
     def before_cancel(self) -> None:
+        assert_accounting_period_open(self.closing_date, f"el cierre mensual {self.name}")
         auto_pay_names = frappe.get_all(
             "Condominium Payment",
             filters={"auto_applied_settlement": self.name, "docstatus": 1},
@@ -388,7 +568,11 @@ class MonthlySettlement(Document):
             )
 
         for exp_row in self.expenses:
-            frappe.db.set_value("Condominium Expense", exp_row.expense, "settled_in", None)
+            inst_name = (getattr(exp_row, "expense_installment", None) or "").strip()
+            if inst_name:
+                frappe.db.set_value("Condominium Expense Installment", inst_name, "settled_in", None)
+            else:
+                frappe.db.set_value("Condominium Expense", exp_row.expense, "settled_in", None)
 
         reserve_amount = to_decimal(self.reserve_contribution_usd)
         if reserve_amount > 0:
@@ -405,3 +589,5 @@ class MonthlySettlement(Document):
                     "accounting_balance_usd",
                     float(quantize_money(prev_bal - reserve_amount)),
                 )
+
+        cancel_linked_journal_entry("Monthly Settlement", self.name, self.erpnext_journal_entry)

@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 from condominium_management.services.exporters import (
+    accounting_report_to_workbook_sheets,
     export_rows_to_csv,
     export_sheets_to_xlsx,
     report_to_workbook_sheets,
@@ -155,6 +156,73 @@ class TestReportsAndExporters(unittest.TestCase):
             self.assertEqual(len(sheet_nodes), len(sheets))
             sheet1_xml = zf.read("xl/worksheets/sheet1.xml").decode("utf-8")
             self.assertIn("Residencia Ávila", sheet1_xml)
+
+    def test_accounting_report_exporters(self) -> None:
+        stmts = {
+            "trial_balance": {
+                "rows": [
+                    {
+                        "account_number": "1.1.01.01",
+                        "account_name": "Zelle",
+                        "account_currency": "USD",
+                        "opening_debit_usd": 0,
+                        "opening_credit_usd": 0,
+                        "period_debit_usd": 100,
+                        "period_credit_usd": 0,
+                        "closing_debit_usd": 100,
+                        "closing_credit_usd": 0,
+                        "balance_account_currency": 100,
+                    }
+                ],
+                "totals": {
+                    "opening_debit_usd": 0,
+                    "opening_credit_usd": 0,
+                    "period_debit_usd": 100,
+                    "period_credit_usd": 100,
+                    "closing_debit_usd": 100,
+                    "closing_credit_usd": 100,
+                },
+            },
+            "balance_sheet": {
+                "assets": [{"account_number": "1.1.01.01", "account_name": "Zelle", "account_currency": "USD", "balance_usd": 100, "balance_account_currency": 100}],
+                "liabilities": [],
+                "equity": [],
+                "current_result_usd": 100,
+                "totals": {"assets_usd": 100, "liabilities_usd": 0, "liabilities_and_equity_usd": 100},
+            },
+            "income_statement": {
+                "income": [{"account_number": "4.1.01", "account_name": "Cuotas", "amount_usd": 100}],
+                "expenses": [],
+                "totals": {"income_usd": 100, "expenses_usd": 0, "net_result_usd": 100},
+            },
+        }
+        sheets = accounting_report_to_workbook_sheets("financial_statements", stmts)
+        self.assertEqual(len(sheets), 3)
+        xlsx = export_sheets_to_xlsx(sheets)
+        with zipfile.ZipFile(io.BytesIO(xlsx), "r") as zf:
+            self.assertIn("xl/worksheets/sheet3.xml", zf.namelist())
+
+        ledger_sheets = accounting_report_to_workbook_sheets(
+            "account_ledger",
+            {
+                "account_number": "1.1.03",
+                "account_currency": "USD",
+                "from_date": "2026-01-01",
+                "to_date": "2026-12-31",
+                "opening_balance_usd": 0,
+                "opening_balance_account_currency": 0,
+                "total_debit_usd": 110,
+                "total_credit_usd": 60,
+                "closing_balance_usd": 50,
+                "closing_balance_account_currency": 50,
+                "rows": [
+                    {"posting_date": "2026-12-20", "voucher_no": "JE-1", "voucher_type": "Journal Entry", "remarks": "Cierre", "debit_usd": 110, "credit_usd": 0, "running_balance_usd": 110, "running_balance_account_currency": 110}
+                ],
+            },
+        )
+        self.assertEqual(len(ledger_sheets), 1)
+        csv_bytes = export_rows_to_csv(ledger_sheets[0].columns, ledger_sheets[0].rows)
+        self.assertIn("SALDO INICIAL", csv_bytes.decode("utf-8-sig"))
 
 
 if __name__ == "__main__":

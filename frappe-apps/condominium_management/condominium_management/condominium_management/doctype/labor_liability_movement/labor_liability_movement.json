@@ -9,6 +9,7 @@
   "worker",
   "movement_date",
   "movement_type",
+  "reference_period",
   "exchange_rate_usd_ves",
   "column_break_header",
   "days_applied",
@@ -16,9 +17,11 @@
   "daily_integral_salary_usd",
   "amount_usd",
   "settlement_section",
+  "termination_reason",
   "retroactive_prestaciones_usd",
   "selected_regime",
   "applicable_prestaciones_usd",
+  "indemnification_usd",
   "fractional_vacation_usd",
   "fractional_profit_sharing_usd",
   "column_break_settlement",
@@ -29,6 +32,7 @@
   "disbursement_section",
   "treasury_account",
   "treasury_movement",
+  "erpnext_journal_entry",
   "reference_number",
   "opening_deltas_section",
   "guarantee_delta_usd",
@@ -70,6 +74,13 @@
    "label": "Tipo de Movimiento",
    "options": "Provisión Trimestral\nDías Adicionales\nIntereses Prestaciones\nAnticipo\nPago Intereses\nPago Vacaciones\nPago Utilidades\nLiquidación Final\nAjuste Saldo Inicial",
    "reqd": 1
+  },
+  {
+   "description": "Clave antiduplicados para provisiones periódicas (ej. 2026-Q4, 2026-12, AÑO-2).",
+   "fieldname": "reference_period",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Período de Referencia"
   },
   {
    "default": "0",
@@ -117,6 +128,13 @@
    "label": "Comparativa Liquidación y Verificación de Fondos"
   },
   {
+   "default": "Renuncia",
+   "fieldname": "termination_reason",
+   "fieldtype": "Select",
+   "label": "Motivo de Egreso",
+   "options": "Renuncia\nDespido Justificado\nDespido Injustificado"
+  },
+  {
    "default": "0",
    "fieldname": "retroactive_prestaciones_usd",
    "fieldtype": "Currency",
@@ -135,6 +153,14 @@
    "fieldname": "applicable_prestaciones_usd",
    "fieldtype": "Currency",
    "label": "Prestaciones Aplicables (USD)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "indemnification_usd",
+   "fieldtype": "Currency",
+   "label": "Indemnización Art. 92 (USD)",
    "precision": "2",
    "read_only": 1
   },
@@ -202,6 +228,15 @@
    "fieldtype": "Link",
    "label": "Movimiento de Tesorería",
    "options": "Treasury Movement",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "erpnext_journal_entry",
+   "fieldtype": "Link",
+   "label": "Asiento Contable ERPNext",
+   "no_copy": 1,
+   "options": "Journal Entry",
    "read_only": 1
   },
   {
